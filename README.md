@@ -203,8 +203,11 @@ removes them as they appear. Every hit is counted: a gold shield badge sits in
 the corner once something is blocked (tap it to reopen Settings), a toast says
 `Ad detected and blocked`, and the Settings row shows the live count. The
 cinema player's own embed frames and the TMDB key banner are allow-listed, so
-playback is never touched; cross-origin provider frames are checked by host,
-never inspected directly. Turn the switch off to disable detection.
+playback is never touched; cross-origin provider frames are never inspected.
+The standalone `watch.html` player exposes the same persisted toggle in its own
+Settings popover. It can remove ad units around the player, but cannot inspect
+or block content rendered inside a third-party provider's protected frame.
+Turn the switch off to disable detection.
 
 ---
 
@@ -297,9 +300,12 @@ Movies and Music. The music player offers two sources:
   Search API (`https://itunes.apple.com/search?media=music&entity=song…`).
 
 Full commercial songs require a licensed streaming provider or files you own
-or have permission to use. The player also includes mood search, artwork,
-queue, shuffle/repeat, seek, volume and Media Session controls. It lives in its
-own `music.html`, `styles/music.css` and `js/music.js` files.
+or have permission to use. The current Archive and iTunes integrations need no
+API key. If a future provider requires one, keep the secret in a server-side
+environment variable and proxy requests; never commit it or expose it in
+browser JavaScript. The player also includes mood search, artwork, queue,
+shuffle/repeat, seek, volume and Media Session controls. It lives in its own
+`music.html`, `styles/music.css` and `js/music.js` files.
 
 ## Attribution & legal
 

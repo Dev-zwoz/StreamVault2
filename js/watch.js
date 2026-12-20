@@ -10,7 +10,8 @@
 import { CREDITS, VIDBOLT } from './config.js';
 import { t, getLang, applyI18n } from './i18n.js';
 import { listSources } from './archive.js';
-import { getSettings } from './account.js';
+import { getSettings, saveSettings } from './account.js';
+import { setAntiAdEnabled } from './antiad.js';
 import { isBlockedTitle } from './content.js';
 
 const POS_KEY = 'sv:positions';
@@ -83,6 +84,47 @@ function paintChrome() {
 
   const active = state.sources[state.index];
   el('watch-credit').innerHTML = creditMarkup(active);
+}
+
+function initAntiAdSettings() {
+  const panel = el('watch-settings-panel');
+  const button = el('watch-settings-toggle');
+  const close = el('watch-settings-close');
+  const toggle = el('watch-antiad-switch');
+  if (!panel || !button || !toggle) return;
+
+  const sync = (enabled = getSettings().antiAd) => {
+    toggle.classList.toggle('on', !!enabled);
+    toggle.setAttribute('aria-checked', String(!!enabled));
+  };
+  const open = () => {
+    panel.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+  };
+  const shut = () => {
+    panel.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+  };
+
+  // Use the same persisted Settings → Anti-Ad preference as the main site.
+  setAntiAdEnabled(getSettings().antiAd);
+  sync();
+  button.addEventListener('click', () => (panel.hidden ? open() : shut()));
+  close?.addEventListener('click', shut);
+  toggle.addEventListener('click', () => {
+    const enabled = !getSettings().antiAd;
+    saveSettings({ antiAd: enabled });
+    setAntiAdEnabled(enabled);
+    sync(enabled);
+  });
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('.watch-settings-wrap, #antiad-badge')) shut();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !panel.hidden) { shut(); button.focus(); }
+  });
+  window.addEventListener('sv:settings', (event) => sync(event.detail?.antiAd));
+  window.addEventListener('sv:antiad:opensettings', open);
 }
 
 // ---------------------------------------------------------------------------
@@ -175,6 +217,7 @@ function load(i) {
 // ---------------------------------------------------------------------------
 (async function boot() {
   paintChrome();
+  initAntiAdSettings();
   if (!state.id) {
     el('watch-frame').innerHTML = `<p class="watch-empty">${t('watch.notfound')}</p>`;
     return;

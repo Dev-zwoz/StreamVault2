@@ -75,7 +75,8 @@
   padding: 8px 14px; border-radius: 8px; color: var(--muted); font-size: .92rem;
   cursor: pointer; list-style: none; transition: color var(--dur-fast) var(--ease);
 }
-.page-switcher > summary::-webkit-details-marker { display: none; }
+.page-switcher > summary::-webkit-details-marker { display: none !important; }
+.page-switcher > summary::marker { content: ''; }
 .page-switcher > summary::after {
   content: ''; width: 7px; height: 7px; border-right: 1.5px solid currentColor;
   border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px);
@@ -985,12 +986,24 @@ footer {
   .footer-grid { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 860px) {
+  #navbar { gap: 12px; padding-inline: clamp(12px, 3vw, 24px); }
+  .nav-logo svg { width: 32px; height: 32px; }
+  .nav-word { font-size: clamp(.92rem, 3.4vw, 1.12rem); }
+  .nav-actions { gap: 8px; }
+  .nav-cta { display: none; }
+  .search-input { width: 40px; padding-left: 38px; color: transparent; }
+  .search-input:focus { width: min(220px, 38vw); color: var(--text); }
+  .mobile-page-switcher > summary { padding: 7px 9px; font-size: .76rem; }
   #about .about-wrap { grid-template-columns: 1fr; }
   .modal-top { flex-wrap: wrap; align-items: flex-start; }
   .modal-body { margin-top: -70px; }
 }
 @media (max-width: 640px) {
-  /* small-screen safety: keep buttons and player chrome inside the viewport */
+  /* small-screen safety: keep the brand + page controls inside the viewport */
+  #navbar { gap: 8px; padding-inline: 12px; }
+  #navbar .nav-word { display: none; }
+  .nav-actions { gap: 6px; }
+  .mobile-page-switcher > summary { padding: 6px 7px; font-size: .7rem; }
   .btn { padding: 11px 20px; font-size: .9rem; }
   .hero-ctas { gap: 10px; margin-top: 24px; }
   .player-shell { width: calc(100vw - 20px); height: min(62vh, 480px); }
@@ -1291,7 +1304,36 @@ footer {
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .watch-sub { font-size: .76rem; }
-.watch-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.watch-tools { position: relative; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.watch-settings-wrap { position: relative; flex: 0 0 auto; }
+.watch-settings-button {
+  display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px;
+  border: 1px solid #2a2a38; border-radius: 999px; background: var(--surface);
+  color: var(--muted); font-size: .78rem; font-weight: 700; cursor: pointer;
+  transition: color var(--dur-fast), border-color var(--dur-fast), background var(--dur-fast);
+}
+.watch-settings-button:hover, .watch-settings-button[aria-expanded="true"] {
+  color: var(--gold); border-color: rgba(245,197,24,.45); background: rgba(245,197,24,.07);
+}
+.watch-settings-button svg { width: 16px; height: 16px; }
+.watch-settings-popover {
+  position: absolute; top: calc(100% + 10px); inset-inline-end: 0; z-index: 70;
+  width: min(360px, calc(100vw - 28px)); padding: 16px;
+  border: 1px solid #30303d; border-radius: 16px;
+  background: rgba(21,21,28,.98); box-shadow: 0 20px 55px rgba(0,0,0,.62);
+  backdrop-filter: blur(18px); color: var(--text);
+}
+.watch-settings-popover[hidden] { display: none; }
+.watch-settings-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.watch-settings-head b { font-family: var(--font-head); }
+#watch-settings-close { width: 30px; height: 30px; border-radius: 8px; font-size: 1.3rem; color: var(--muted); }
+#watch-settings-close:hover { color: var(--text); background: rgba(255,255,255,.07); }
+.watch-setting-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-top: 1px solid #292934; }
+.watch-setting-row > div { display: grid; gap: 4px; }
+.watch-setting-row b { font-size: .86rem; }
+.watch-setting-row small { max-width: 38ch; color: var(--muted); font-size: .72rem; line-height: 1.5; }
+.watch-setting-row small[data-antiad-status] { color: var(--gold); }
+.watch-settings-note { margin-top: 9px; color: var(--muted); font-size: .7rem; line-height: 1.55; }
 .watch-sources {
   display: flex; gap: 8px; flex-wrap: nowrap; max-width: min(100%, 960px); overflow-x: auto;
   padding: 2px; scrollbar-width: none;

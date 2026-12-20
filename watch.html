@@ -31,6 +31,27 @@
     <div class="watch-tools">
       <div class="watch-sources" id="watch-sources" role="tablist" aria-label="Sources"></div>
       <a class="btn btn-ghost btn-sm" id="watch-embed" href="#" target="_blank" rel="noopener noreferrer" hidden>↗</a>
+      <div class="watch-settings-wrap">
+        <button class="watch-settings-button" id="watch-settings-toggle" type="button" aria-haspopup="dialog" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+          <span data-i18n="settings.title">Settings</span>
+        </button>
+        <section class="watch-settings-popover" id="watch-settings-panel" role="dialog" aria-label="Settings" hidden>
+          <div class="watch-settings-head">
+            <b data-i18n="settings.title">Settings</b>
+            <button type="button" id="watch-settings-close" aria-label="Close settings">×</button>
+          </div>
+          <div class="watch-setting-row">
+            <div>
+              <b data-i18n="settings.antiAd">Anti-Ad</b>
+              <small data-i18n="settings.antiAdDesc">Detects ads on the page and blocks them automatically.</small>
+              <small class="muted" data-antiad-status>Off</small>
+            </div>
+            <button class="switch" id="watch-antiad-switch" type="button" role="switch" aria-checked="false" aria-label="Anti-Ad"><span></span></button>
+          </div>
+          <p class="watch-settings-note">This checks the StreamVault page only; it cannot inspect ads rendered inside a third-party player's protected frame.</p>
+        </section>
+      </div>
     </div>
   </header>
 

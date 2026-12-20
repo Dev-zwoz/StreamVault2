@@ -33,7 +33,7 @@ const AD_HOSTS = [
 ];
 
 /** StreamVault's own playback frames / banners — never touched. */
-const ALLOW = '#player-frame, #watch-frame, #key-banner, #antiad-badge, #settings-modal';
+const ALLOW = '#player-frame, #watch-frame, #key-banner, #antiad-badge, #settings-modal, .watch-settings-wrap';
 
 function haystack(el) {
   const cls = typeof el.className === 'string' ? el.className : '';
