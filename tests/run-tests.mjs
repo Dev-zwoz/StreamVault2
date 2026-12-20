@@ -673,6 +673,33 @@ await sleep(120);
 check('family level = PG ceiling', fetchLog.some((u) => u.includes('/discover/movie') && u.includes('certification.lte=PG-13') === false && /[?&]certification\.lte=PG(&|$)/.test(u)));
 maturityBtns().find((b) => b.dataset.m === 'teen').click(); // restore default for later sections
 await sleep(80);
+
+// ---------------------------------------------------------------------------
+console.log('\n== ANTI-AD GUARD (Settings toggle + detection) ==');
+const antiSw = () => doc.querySelector('#settings-modal [data-set="antiAd"]');
+check('Anti-Ad toggle present & on by default', !!antiSw()?.classList.contains('on'));
+check('Anti-Ad status line present', !!doc.querySelector('#settings-modal [data-antiad-status]'));
+antiSw().click();
+await sleep(10);
+check('Anti-Ad toggle turns off (persisted)', account.getSettings().antiAd === false);
+check('status says detection is off', /off/i.test(doc.querySelector('#settings-modal [data-antiad-status]')?.textContent || ''));
+antiSw().click();
+await sleep(10);
+check('Anti-Ad toggle turns back on (persisted)', account.getSettings().antiAd === true);
+const adProbe = doc.createElement('div');
+adProbe.id = 'ad-probe-unit';
+adProbe.textContent = 'ad';
+doc.body.appendChild(adProbe);
+check('injected ad unit detected & blocked', await waitUntil(() => !adProbe.isConnected, 3000));
+check('blocked count surfaces in the settings status', /\d/.test(doc.querySelector('#settings-modal [data-antiad-status]')?.textContent || ''),
+  doc.querySelector('#settings-modal [data-antiad-status]')?.textContent);
+check('anti-ad badge appears after a detection', doc.getElementById('antiad-badge')?.classList.contains('show'));
+const safeFrame = doc.createElement('iframe');
+safeFrame.src = 'https://vidbolt.xyz/movie/27205';
+doc.getElementById('player-frame').appendChild(safeFrame);
+await sleep(80);
+check('player embed iframe is never removed', safeFrame.isConnected);
+
 doc.getElementById('settings-modal').classList.remove('open');
 
 // ---------------------------------------------------------------------------

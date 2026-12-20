@@ -1562,3 +1562,21 @@ footer {
 [dir="rtl"] .car-btn.prev svg, [dir="rtl"] .car-btn.next svg { transform: scaleX(-1); }
 [dir="rtl"] .ticker-track { animation-direction: reverse; }
 [dir="rtl"] .step-no { inset-inline-start: auto; inset-inline-end: 18px; }
+
+/* ------------------------------------------------------------------ anti-ad guard */
+.antiad-badge {
+  position: fixed; bottom: 22px; inset-inline-start: 22px; z-index: 185;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 12px; border-radius: 999px; cursor: pointer;
+  color: var(--gold); background: rgba(21,21,28,.92);
+  border: 1px solid rgba(245,197,24,.5);
+  box-shadow: 0 8px 24px rgba(0,0,0,.45), 0 0 0 3px rgba(245,197,24,.08);
+  font: 700 .78rem/1 var(--font-head);
+  opacity: 0; transform: translateY(12px) scale(.96); pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.antiad-badge.show { opacity: 1; transform: none; pointer-events: auto; }
+.antiad-badge:hover { transform: translateY(-1px); }
+.antiad-badge svg { width: 15px; height: 15px; }
+.antiad-badge b { min-width: 14px; text-align: center; }
+.setting-row [data-antiad-status] { color: var(--gold); font-weight: 600; }

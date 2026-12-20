@@ -17,7 +17,7 @@ import { isBlockedTitle } from './content.js';
 import { loadPdMap, pdIds } from './archive.js';
 import {
   skeletonRow, fillRow, movieCard, renderGenreGrid, renderFeatures, renderFaq,
-  renderSocials, renderSearchResults, getWatchlist, observeChildren, initCarousel,
+  renderSocials, renderSearchResults, getWatchlist, observeChildren, initCarousel, toast,
 } from './ui.js';
 import { renderBrandRails } from './brands.js';
 import { initDiscovery } from './discovery.js';
@@ -31,6 +31,7 @@ import {
   renderUserArea, renderAuthView, openSettings,
 } from './account.js';
 import { renderAdminView } from './admin.js';
+import { setAntiAdEnabled } from './antiad.js';
 
 // ---------------------------------------------------------------------------
 // Views
@@ -94,6 +95,10 @@ function startHeroRotation() {
   heroTimer = setInterval(() => renderHeroSlide((heroIdx + 1) % heroMovies.length), 8000);
 }
 window.addEventListener('sv:settings', startHeroRotation);
+// Anti-Ad guard follows the Settings switch; detections toast + the badge reopens Settings.
+window.addEventListener('sv:settings', (e) => setAntiAdEnabled(!!e.detail?.antiAd));
+window.addEventListener('sv:antiad', () => toast(t('antiad.toast')));
+window.addEventListener('sv:antiad:opensettings', () => openSettings());
 // Maturity change → re-run home rows + library grid under the new ceiling
 let lastMaturity = null;
 window.addEventListener('sv:settings', (e) => {
@@ -660,6 +665,7 @@ async function boot() {
   initRipples();
   initDiscordPill();
   applyMotionSetting();
+  setAntiAdEnabled(getSettings().antiAd); // Anti-Ad guard (Settings → Anti-Ad)
   ensureOwnerSeed();       // local admin account (admin@streamvault.local / vaultmaster)
   renderUserArea();
   applyI18n();

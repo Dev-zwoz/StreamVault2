@@ -11,6 +11,7 @@
 import { t } from './i18n.js';
 import { MATURITY_LEVELS } from './config.js';
 import { toast } from './ui.js';
+import { setAntiAdEnabled } from './antiad.js';
 
 const USER_KEY = 'sv:user';
 const SET_KEY = 'sv:settings';
@@ -25,6 +26,7 @@ export const DEFAULT_SETTINGS = {
   heroRotate: true,      // auto-rotate hero backdrops
   contentMaturity: 'teen', // all | family | teen | mature (R/NC-17/TV-MA needs “mature”)
   embedNotice: true,     // gold “Open standalone player” banner when framed
+  antiAd: true,          // detect & block ad units on the page (js/antiad.js)
   quality: 'Auto',       // pinned VidBolt rendition: Auto/1080p/720p/480p
 };
 
@@ -489,6 +491,11 @@ export function openSettings() {
       </div>
 
       <div class="setting-row">
+        <div><b>${t('settings.antiAd')}</b><small>${t('settings.antiAdDesc')}</small><small class="muted" data-antiad-status>${t('antiad.none')}</small></div>
+        <button class="switch ${s.antiAd ? 'on' : ''}" data-set="antiAd" role="switch" aria-checked="${s.antiAd}"><span></span></button>
+      </div>
+
+      <div class="setting-row">
         <div><b>${t('settings.maturity')}</b><small>${t('settings.maturityDesc')}</small></div>
         <div class="quality-pills" role="radiogroup" aria-label="${t('settings.maturity')}">
           ${MATURITY_LEVELS.map((l) =>
@@ -519,6 +526,7 @@ export function openSettings() {
       sw.classList.toggle('on', val);
       sw.setAttribute('aria-checked', String(val));
       if (key === 'reduceMotion') applyMotionSetting();
+      if (key === 'antiAd') setAntiAdEnabled(val);
     }));
 
   modal.querySelectorAll('[data-q]').forEach((b) =>

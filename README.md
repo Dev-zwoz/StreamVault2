@@ -195,6 +195,19 @@ live (`ja-JP`, `ar-AE`, …).
 
 ---
 
+## Anti-Ad guard
+
+Settings → **Anti-Ad** (on by default) watches the page for ad-like units — ad
+slots, sponsor blocks, pop-ups and iframes pointed at known ad networks — and
+removes them as they appear. Every hit is counted: a gold shield badge sits in
+the corner once something is blocked (tap it to reopen Settings), a toast says
+`Ad detected and blocked`, and the Settings row shows the live count. The
+cinema player's own embed frames and the TMDB key banner are allow-listed, so
+playback is never touched; cross-origin provider frames are checked by host,
+never inspected directly. Turn the switch off to disable detection.
+
+---
+
 ## Content policy
 
 The catalogue is filtered automatically on every request (`js/config.js` →
