@@ -108,7 +108,9 @@ function scanTree(root) {
   if (!enabled) return;
   if (!root || (root !== document && !(root instanceof window.Element))) return;
   if (isAd(root)) { block(root); return; }
-  root.querySelectorAll?.('*').forEach((el) => { if (isAd(el)) block(el); });
+  // Document order: removing an ad ancestor detaches its ad descendants, so
+  // skip anything no longer connected to avoid double-counting nested units.
+  root.querySelectorAll?.('*').forEach((el) => { if (el.isConnected && isAd(el)) block(el); });
 }
 
 /** Scan a subtree (or the whole page) for ad units. */
