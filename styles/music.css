@@ -1,7 +1,7 @@
 /* ============================================================================
    StreamVault Music — standalone music page (music.html)
-   Keyless 30s previews via the iTunes Search API. Native <audio> player,
-   queue, shuffle / repeat. Brand tokens come from base.css.
+   Full-length open-license Archive audio + optional keyless iTunes previews.
+   Native <audio> player, queue, shuffle / repeat. Brand tokens from base.css.
    ============================================================================ */
 
 .music-page {
@@ -42,6 +42,36 @@
   color: #0B0B0F; background: linear-gradient(135deg, var(--gold), var(--gold-deep));
   padding: 3px 7px; border-radius: 999px; margin-inline-start: 4px;
 }
+.music-page-switcher { flex: 0 0 auto; }
+.music-page-switcher > summary {
+  display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px;
+  border: 1px solid #2a2a38; border-radius: 999px; color: var(--muted);
+  font-size: .8rem; font-weight: 700; list-style: none; cursor: pointer;
+  transition: color var(--dur-fast), border-color var(--dur-fast), background var(--dur-fast);
+}
+.music-page-switcher > summary::-webkit-details-marker { display: none; }
+.music-page-switcher > summary::after {
+  content: ''; width: 7px; height: 7px; border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px);
+  transition: transform var(--dur-fast) var(--ease);
+}
+.music-page-switcher[open] > summary, .music-page-switcher > summary:hover {
+  color: var(--gold); border-color: rgba(245,197,24,.48); background: rgba(245,197,24,.07);
+}
+.music-page-switcher[open] > summary::after { transform: rotate(225deg) translate(-1px, -1px); }
+.music-page-switcher .page-switcher-menu {
+  position: absolute; top: calc(100% + 8px); left: auto; right: 0; z-index: 60;
+  min-width: 180px; padding: 7px; border: 1px solid #30303d; border-radius: 14px;
+  background: rgba(21,21,28,.98); box-shadow: 0 18px 45px rgba(0,0,0,.55);
+  backdrop-filter: blur(16px);
+}
+.music-page-switcher .page-switcher-menu a {
+  display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  padding: 10px 12px; border-radius: 9px; color: var(--muted); font-size: .86rem;
+}
+.music-page-switcher .page-switcher-menu a:hover { color: var(--text); background: rgba(245,197,24,.08); }
+.music-page-switcher .page-switcher-menu a[aria-current="page"] { color: var(--gold); }
+.music-page-switcher .page-switcher-menu span { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; opacity: .72; }
 
 .music-search {
   flex: 1 1 260px; display: flex; align-items: center; gap: 9px; min-width: 0;
@@ -59,6 +89,20 @@
   transition: color var(--dur-fast), background var(--dur-fast);
 }
 #music-clear:hover { color: var(--text); background: #3a3a4a; }
+.music-sources {
+  display: inline-flex; align-items: center; flex: 0 0 auto; gap: 3px;
+  padding: 4px; border: 1px solid #292934; border-radius: 999px; background: #121219;
+}
+.music-source {
+  padding: 7px 11px; border-radius: 999px; color: var(--muted);
+  font-size: .72rem; font-weight: 700; white-space: nowrap;
+  transition: color var(--dur-fast), background var(--dur-fast), box-shadow var(--dur-fast);
+}
+.music-source:hover { color: var(--text); }
+.music-source[aria-pressed="true"] {
+  color: #0B0B0F; background: linear-gradient(135deg, var(--gold), var(--gold-deep));
+  box-shadow: 0 4px 14px rgba(245,197,24,.18);
+}
 
 .music-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; max-width: 100%; }
 .music-chips::-webkit-scrollbar { display: none; }

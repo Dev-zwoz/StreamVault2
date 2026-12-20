@@ -155,7 +155,22 @@ function stubFetch() {
     if (mMovie) return json(detail(Number(mMovie[2])));
     if (url.includes('archive.org/metadata/')) {
       const id = decodeURIComponent(url.split('/metadata/')[1]);
+      if (id.startsWith('music-fixture-')) return json({
+        metadata: { licenseurl: 'https://creativecommons.org/licenses/by/4.0/', runtime: '186' },
+        files: [{ name: `${id}.mp3`, size: '3200000', length: '186', source: 'original', format: 'VBR MP3' }],
+      });
       return json(ARCHIVE_META(id));
+    }
+    if (url.includes('archive.org/advancedsearch.php')) {
+      const docs = Array.from({ length: 8 }, (_, i) => ({
+        identifier: `music-fixture-${i}`,
+        title: `Full Fixture Song ${i}`,
+        creator: `Independent Fixture Artist ${i}`,
+        collection: 'Open Music Test Collection',
+        licenseurl: 'https://creativecommons.org/licenses/by/4.0/',
+        year: '2025',
+      }));
+      return json({ response: { numFound: docs.length, docs } });
     }
     if (url.includes('disify.com')) return json({ format: true, disposable: false, dns: true });
     // keyless iTunes Search API — the music page's only data source
@@ -811,10 +826,11 @@ check('README no longer advertises AdShield', !/AdShield/i.test(readme));
 const legal = readFileSync(join(root, 'legal.html'), 'utf8');
 check('legal.html ships Terms / Privacy / Content Policy / DMCA', ['id="terms"', 'id="privacy"', 'id="content-policy"', 'id="dmca"'].every((s) => legal.includes(s)));
 check('footer links to the legal pages', INDEX_HTML.includes('legal.html#terms') && INDEX_HTML.includes('legal.html#privacy') && INDEX_HTML.includes('legal.html#content-policy') && INDEX_HTML.includes('legal.html#dmca'));
-check('navbar + footer link to the separate Music page', INDEX_HTML.includes('href="music.html"') && (INDEX_HTML.match(/href="music\.html"/g) || []).length >= 2);
+check('page menus offer Movies and Music on desktop + mobile', INDEX_HTML.includes('class="page-switcher"') && INDEX_HTML.includes('class="page-switcher mobile-page-switcher"') && INDEX_HTML.includes('href="music.html"') && INDEX_HTML.includes('data-i18n="nav.pages"'));
+check('footer links to the separate Music page', (INDEX_HTML.match(/href="music\.html"/g) || []).length >= 2);
 
 // ---------------------------------------------------------------------------
-console.log('\n== MUSIC.HTML (standalone music page, keyless iTunes API) ==');
+console.log('\n== MUSIC.HTML (standalone music page: full tracks + previews) ==');
 consoleErrors = [];
 installDom(MUSIC_HTML, 'http://localhost:8000/music.html');
 const w4 = currentDom.window;
@@ -822,17 +838,28 @@ const doc4 = w4.document;
 const music = await import(join(root, 'js/music.js?v=1'));
 void music;
 check('music page boots without console errors', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
+check('music page has a Movies / Music page menu', doc4.querySelector('.music-page-switcher a[href="index.html#movies"]') && doc4.querySelector('.music-page-switcher a[aria-current="page"]'));
+check('full-track source is the default', doc4.querySelector('.music-source[data-source="archive"]')?.getAttribute('aria-pressed') === 'true');
 check('mood/genre chips render', await waitUntil(() => doc4.querySelectorAll('#music-chips .music-chip').length === 8, 8000));
-check('default search fills the grid', await waitUntil(() => doc4.querySelectorAll('#music-grid .music-card').length === 8, 8000));
-check('result count is shown', /8 previews/.test(doc4.getElementById('music-count').textContent || ''), doc4.getElementById('music-count').textContent);
-check('artwork upgrades to the larger iTunes size', /300x300bb/.test(doc4.querySelector('#music-grid .mc-art img')?.src || ''), doc4.querySelector('#music-grid .mc-art img')?.src);
+check('default full-track search fills the grid', await waitUntil(() => doc4.querySelectorAll('#music-grid .music-card').length === 8, 8000));
+check('full-track result count is shown', /8 full tracks/.test(doc4.getElementById('music-count').textContent || ''), doc4.getElementById('music-count').textContent);
+check('Archive artwork is attached', /archive\.org\/services\/img/.test(doc4.querySelector('#music-grid .mc-art img')?.src || ''), doc4.querySelector('#music-grid .mc-art img')?.src);
+const musicAudio = doc4.getElementById('music-audio');
+doc4.querySelector('#music-grid .music-card').click();
+check('full-track metadata resolves to a complete audio file', await waitUntil(() => /archive\.org\/download\/music-fixture-0\/music-fixture-0\.mp3/.test(musicAudio.src || ''), 8000), musicAudio.src);
+check('full-track now-playing metadata updates', doc4.getElementById('mp-title').textContent === 'Full Fixture Song 0', doc4.getElementById('mp-title').textContent);
+check('full track is shown as licensed CC audio', /CC \/ public domain/.test(doc4.querySelector('#music-grid .mc-meta em')?.textContent || ''));
+check('queue count shows every full track', doc4.getElementById('mp-queue-count').textContent === '8', `count=${doc4.getElementById('mp-queue-count').textContent}; queue=${doc4.querySelectorAll('#mq-list .mq-item').length}`);
+
+doc4.querySelector('.music-source[data-source="itunes"]').click();
+check('30-second preview source can be selected', await waitUntil(() => doc4.querySelectorAll('#music-grid .music-card').length === 8 && /8 previews/.test(doc4.getElementById('music-count').textContent), 8000));
+check('preview source button becomes active', doc4.querySelector('.music-source[data-source="itunes"]')?.getAttribute('aria-pressed') === 'true');
+check('preview artwork upgrades to the larger iTunes size', /300x300bb/.test(doc4.querySelector('#music-grid .mc-art img')?.src || ''), doc4.querySelector('#music-grid .mc-art img')?.src);
 
 doc4.querySelector('#music-grid .music-card').click();
 await sleep(60);
-const musicAudio = doc4.getElementById('music-audio');
-check('clicking a card starts the preview', /preview0\.m4a/.test(musicAudio.src || ''), musicAudio.src);
-check('now-playing metadata updates', doc4.getElementById('mp-title').textContent === 'Fixture Song 0', doc4.getElementById('mp-title').textContent);
-check('queue count shows every result', doc4.getElementById('mp-queue-count').textContent === '8', `count=${doc4.getElementById('mp-queue-count').textContent}; queue=${doc4.querySelectorAll('#mq-list .mq-item').length}`);
+check('clicking a preview card starts the 30-second preview', /preview0\.m4a/.test(musicAudio.src || ''), musicAudio.src);
+check('preview now-playing metadata updates', doc4.getElementById('mp-title').textContent === 'Fixture Song 0', doc4.getElementById('mp-title').textContent);
 doc4.getElementById('mp-queue-toggle').click();
 check('queue drawer opens', doc4.getElementById('music-queue').classList.contains('open'));
 doc4.getElementById('mq-close').click();

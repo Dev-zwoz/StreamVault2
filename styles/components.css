@@ -67,6 +67,36 @@
 .nav-links a:hover, .nav-links a.active { color: var(--text); }
 .nav-links a:hover::after, .nav-links a.active::after { transform: scaleX(1); }
 
+.page-switcher { position: relative; z-index: 40; }
+.mobile-page-switcher { display: none; }
+.mobile-page-switcher .page-switcher-menu { left: auto; right: 0; }
+.page-switcher > summary {
+  position: relative; display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 14px; border-radius: 8px; color: var(--muted); font-size: .92rem;
+  cursor: pointer; list-style: none; transition: color var(--dur-fast) var(--ease);
+}
+.page-switcher > summary::-webkit-details-marker { display: none; }
+.page-switcher > summary::after {
+  content: ''; width: 7px; height: 7px; border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px);
+  transition: transform var(--dur-fast) var(--ease);
+}
+.page-switcher[open] > summary, .page-switcher > summary:hover { color: var(--text); }
+.page-switcher[open] > summary::after { transform: rotate(225deg) translate(-1px, -1px); }
+.page-switcher-menu {
+  position: absolute; top: calc(100% + 8px); left: 0; min-width: 180px;
+  padding: 7px; border: 1px solid #30303d; border-radius: 14px;
+  background: rgba(21,21,28,.98); box-shadow: 0 18px 45px rgba(0,0,0,.55);
+  backdrop-filter: blur(16px); z-index: 60;
+}
+.page-switcher-menu a {
+  display: flex; align-items: center; width: 100%; padding: 9px 12px;
+  border-radius: 9px; color: var(--muted); font-size: .88rem;
+}
+.nav-links .page-switcher-menu a::after { display: none; }
+.page-switcher-menu a:hover { color: var(--text); background: rgba(245,197,24,.08); }
+.page-switcher-menu a[aria-current="page"] { color: var(--gold); }
+
 .nav-actions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
 
 /* search */
@@ -951,6 +981,7 @@ footer {
 /* ------------------------------------------------------------------ responsive */
 @media (max-width: 1100px) {
   .nav-links { display: none; }
+  .mobile-page-switcher { display: block; }
   .footer-grid { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 860px) {
@@ -968,6 +999,7 @@ footer {
   .player-servers { order: 5; width: 100%; margin-inline-start: 0; }
   .player-credit { white-space: normal; overflow: visible; margin-inline-start: 0; }
   .user-signin span { display: none; }
+  .mobile-page-switcher > summary { padding: 7px 9px; font-size: .76rem; }
   .search-input { width: 40px; padding-left: 38px; color: transparent; }
   .search-input:focus { width: min(230px, 56vw); color: var(--text); }
   .nav-cta { display: none; }

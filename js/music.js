@@ -1,16 +1,15 @@
 /* ============================================================================
    StreamVault Music — standalone music page (music.html)
-   Search + 30-second previews through the KEYLESS iTunes Search API:
-       https://itunes.apple.com/search?media=music&entity=song&term=…
-   No API key, no account. Native <audio> player with queue, shuffle, repeat,
-   Media Session integration and a slide-in "Up next" drawer.
+   Full-length CC/public-domain audio from Internet Archive, plus optional
+   30-second iTunes previews. Native <audio> player with queue, shuffle,
+   repeat, Media Session integration and a slide-in "Up next" drawer.
    ============================================================================ */
 
 const $ = (id) => document.getElementById(id);
 
 /** Curated moods / genres — each one is just a search term. */
 const GENRES = [
-  { id: 'top',     label: 'Top Hits', term: 'top hits' },
+  { id: 'top',     label: 'Open Music', term: 'music' },
   { id: 'pop',     label: 'Pop',      term: 'pop hits' },
   { id: 'hiphop',  label: 'Hip-Hop',  term: 'hip hop' },
   { id: 'rock',    label: 'Rock',     term: 'rock classics' },
@@ -32,7 +31,10 @@ const state = {
   repeat: false,
   loading: false,
   genreId: DEFAULT_GENRE.id,
+  source: 'archive',
+  term: DEFAULT_GENRE.term,
   request: 0,
+  playbackRequest: 0,
   ctrl: null,
 };
 
@@ -82,6 +84,47 @@ function fmt(ms) {
 function itunesUrl(term, limit = 40) {
   const p = new URLSearchParams({ media: 'music', entity: 'song', limit: String(limit), term });
   return `https://itunes.apple.com/search?${p.toString()}`;
+}
+
+function archiveSearchUrl(term, limit = 30) {
+  // Restrict results to audio items whose declared rights are Creative Commons
+  // (including CC0/public-domain dedication). Rights are checked again on play.
+  const words = String(term || '').trim().split(/\s+/).filter(Boolean)
+    .map((word) => {
+      const safe = word.replace(/[():"\\]/g, '');
+      return `(title:${safe} OR creator:${safe})`;
+    })
+    .join(' AND ');
+  const query = `mediatype:audio AND licenseurl:*creativecommons.org*${words ? ` AND (${words})` : ''}`;
+  const p = new URLSearchParams({ q: query, rows: String(limit), output: 'json', page: '1' });
+  ['identifier', 'title', 'creator', 'collection', 'licenseurl', 'year'].forEach((field) => p.append('fl[]', field));
+  p.append('sort[]', 'downloads desc');
+  return `https://archive.org/advancedsearch.php?${p.toString()}`;
+}
+
+function isOpenLicense(url) {
+  return /creativecommons\.org\/(licenses|publicdomain)\//i.test(String(url || ''));
+}
+
+function normalizeArchiveDoc(doc) {
+  const id = doc.identifier;
+  if (!id) return null;
+  const licenseUrl = Array.isArray(doc.licenseurl) ? doc.licenseurl[0] : doc.licenseurl;
+  if (!isOpenLicense(licenseUrl)) return null;
+  const creator = Array.isArray(doc.creator) ? doc.creator.join(', ') : (doc.creator || 'Internet Archive contributor');
+  const collection = Array.isArray(doc.collection) ? doc.collection[0] : (doc.collection || 'Internet Archive');
+  return {
+    archiveId: id,
+    trackName: Array.isArray(doc.title) ? doc.title[0] : (doc.title || id),
+    artistName: creator,
+    collectionName: collection,
+    artworkUrl100: `https://archive.org/services/img/${encodeURIComponent(id)}`,
+    licenseUrl,
+    year: doc.year || '',
+    trackTimeMillis: 0,
+    primaryGenreName: 'Full track',
+    isFull: true,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -138,8 +181,11 @@ function trackCard(track, i) {
   const title = document.createElement('b'); title.textContent = track.trackName || 'Untitled';
   const artist = document.createElement('small'); artist.textContent = track.artistName || 'Unknown artist';
   const sub = document.createElement('em');
-  sub.textContent = [track.collectionName || '', track.primaryGenreName || '', fmt(track.trackTimeMillis)]
-    .filter(Boolean).join(' · ');
+  sub.textContent = [
+    track.collectionName || '',
+    track.isFull ? 'Full track · CC / public domain' : '30-second preview',
+    track.trackTimeMillis ? fmt(track.trackTimeMillis) : '',
+  ].filter(Boolean).join(' · ');
   meta.append(title, artist, sub);
   card.append(cover, meta);
   card.addEventListener('click', () => playAt(i));
@@ -149,8 +195,9 @@ function trackCard(track, i) {
 function renderTracks() {
   els.grid.innerHTML = '';
   state.tracks.forEach((track, i) => els.grid.appendChild(trackCard(track, i)));
+  const noun = state.source === 'archive' ? 'full track' : 'preview';
   els.count.textContent = state.tracks.length
-    ? `${state.tracks.length} preview${state.tracks.length === 1 ? '' : 's'}`
+    ? `${state.tracks.length} ${noun}${state.tracks.length === 1 ? '' : 's'}`
     : '';
 }
 
@@ -226,18 +273,25 @@ async function load(term, genreId = DEFAULT_GENRE.id, heading = null) {
 
   state.loading = true;
   state.genreId = genreId;
+  state.term = term;
   els.heading.textContent = heading || (GENRES.find((g) => g.id === genreId)?.label ?? 'Results');
-  els.sub.textContent = term ? `Results for “${term}”` : 'Pick a track to start the queue.';
+  els.sub.textContent = state.source === 'archive'
+    ? 'Full-length audio with declared Creative Commons or public-domain rights.'
+    : 'Licensed 30-second previews from the commercial music catalog.';
   els.empty.hidden = true;
   renderChips();
   renderLoading();
 
   try {
-    const res = await fetch(itunesUrl(term), { signal: ctrl.signal });
+    const url = state.source === 'archive' ? archiveSearchUrl(term) : itunesUrl(term);
+    const res = await fetch(url, { signal: ctrl.signal });
     if (id !== state.request) return;
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    const tracks = (data.results || []).filter((t) => t.previewUrl && (t.trackName || t.artistName));
+    const tracks = state.source === 'archive'
+      ? (data.response?.docs || []).map(normalizeArchiveDoc).filter(Boolean)
+      : (data.results || []).filter((t) => t.previewUrl && (t.trackName || t.artistName))
+        .map((t) => ({ ...t, isFull: false }));
     stopPlayback();
     state.tracks = tracks;
     state.queue = tracks;
@@ -246,7 +300,12 @@ async function load(term, genreId = DEFAULT_GENRE.id, heading = null) {
     renderQueue();
     updatePlayer();
     if (!tracks.length) {
-      showEmpty('No previews found', 'That search has no playable song previews. Try another song, artist or mood.');
+      showEmpty(
+        state.source === 'archive' ? 'No licensed full tracks found' : 'No previews found',
+        state.source === 'archive'
+          ? 'Try a broader search. Only Archive uploads with public-domain or Creative Commons rights metadata are listed here.'
+          : 'That search has no playable song previews. Try another song, artist or mood.',
+      );
     }
   } catch (err) {
     if (id !== state.request) return;
@@ -258,6 +317,7 @@ async function load(term, genreId = DEFAULT_GENRE.id, heading = null) {
 }
 
 function stopPlayback() {
+  state.playbackRequest++;
   audio.pause();
   audio.removeAttribute('src');
   audio.load();
@@ -281,11 +341,63 @@ function showEmpty(title, text) {
 // ---------------------------------------------------------------------------
 // Playback
 // ---------------------------------------------------------------------------
-function playAt(i) {
+function archivePlayableFile(files = []) {
+  const preferred = ['.mp3', '.m4a', '.ogg', '.oga', '.wav', '.flac'];
+  return files
+    .filter((file) => {
+      const name = String(file.name || '');
+      const ext = name.match(/\.(mp3|m4a|ogg|oga|wav|flac)$/i)?.[0]?.toLowerCase();
+      const size = Number(file.size || 0);
+      return ext && !name.split('/').includes('..') && (!size || size < 200 * 1024 * 1024);
+    })
+    .sort((a, b) => {
+      const rank = (file) => preferred.indexOf(String(file.name).match(/\.(mp3|m4a|ogg|oga|wav|flac)$/i)?.[0]?.toLowerCase());
+      const sourceRank = (file) => file.source === 'original' ? 0 : 1;
+      return rank(a) - rank(b) || sourceRank(a) - sourceRank(b);
+    })[0] || null;
+}
+
+function archiveFileUrl(identifier, name) {
+  const path = String(name).split('/').map(encodeURIComponent).join('/');
+  return `https://archive.org/download/${encodeURIComponent(identifier)}/${path}`;
+}
+
+async function playAt(i) {
   const track = state.queue[i];
-  if (!track?.previewUrl) return;
+  if (!track) return;
+  const token = ++state.playbackRequest;
+  audio.pause();
   state.index = i;
-  audio.src = track.previewUrl;
+  state.playing = false;
+  updatePlayer();
+
+  let src = track.previewUrl;
+  if (track.archiveId) {
+    els.sub.textContent = 'Checking the upload license and preparing the full track…';
+    try {
+      const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(track.archiveId)}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const meta = await res.json();
+      if (token !== state.playbackRequest) return;
+      const license = meta.metadata?.licenseurl || track.licenseUrl || '';
+      if (!isOpenLicense(license)) throw new Error('No eligible license metadata');
+      const file = archivePlayableFile(meta.files || []);
+      if (!file) throw new Error('No supported audio file found');
+      src = archiveFileUrl(track.archiveId, file.name);
+      track.fullUrl = src;
+      track.licenseUrl = license;
+      const seconds = Number(file.length || meta.metadata?.runtime || meta.metadata?.length || 0);
+      if (seconds > 0) track.trackTimeMillis = seconds * 1000;
+    } catch {
+      if (token !== state.playbackRequest) return;
+      state.playing = false;
+      els.sub.textContent = 'This upload has no eligible license or playable audio file. Try another full track.';
+      updatePlayer();
+      return;
+    }
+  }
+  if (!src) return;
+  audio.src = src;
   audio.play?.()?.catch?.(() => { /* autoplay blocked until the next gesture */ });
   state.playing = true;
   updatePlayer();
@@ -296,7 +408,9 @@ function togglePlay() {
   const track = state.queue[state.index];
   if (!track) return;
   if (audio.paused) {
-    if (!audio.src) audio.src = track.previewUrl;
+    if (track.archiveId && !track.fullUrl) { playAt(state.index); return; }
+    const src = track.fullUrl || track.previewUrl;
+    if (!audio.src && src) audio.src = src;
     audio.play?.()?.catch?.(() => {});
     state.playing = true;
   } else {
@@ -348,6 +462,18 @@ function closeQueue() {
 // Events
 // ---------------------------------------------------------------------------
 function bind() {
+  document.querySelectorAll('.music-source').forEach((button) => {
+    button.addEventListener('click', () => {
+      const nextSource = button.dataset.source;
+      if (!['archive', 'itunes'].includes(nextSource) || state.source === nextSource) return;
+      state.source = nextSource;
+      document.querySelectorAll('.music-source').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+      const label = GENRES.find((g) => g.id === state.genreId)?.label || 'Results';
+      const heading = state.genreId === 'search' ? `Results for “${state.term}”` : label;
+      load(state.term || DEFAULT_GENRE.term, state.genreId, heading);
+    });
+  });
+
   els.play.addEventListener('click', togglePlay);
   els.prev.addEventListener('click', prev);
   els.next.addEventListener('click', () => next(false));
@@ -420,8 +546,8 @@ function bind() {
 // ---------------------------------------------------------------------------
 function paintHeroStats() {
   const stats = [
-    { b: 'Millions', s: 'songs indexed' },
-    { b: '30s', s: 'licensed previews' },
+    { b: 'Full', s: 'open-license tracks' },
+    { b: '30s', s: 'commercial previews' },
     { b: '0', s: 'API keys needed' },
   ];
   els.heroStats.innerHTML = stats.map((x) => `<div class="music-stat"><b>${x.b}</b><span>${x.s}</span></div>`).join('');

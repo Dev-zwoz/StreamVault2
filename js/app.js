@@ -662,6 +662,9 @@ function showStatus(reason) {
 async function boot() {
   initPreloader();
   initNavbar();
+  document.querySelectorAll('.page-switcher-menu a').forEach((link) => {
+    link.addEventListener('click', () => link.closest('details')?.removeAttribute('open'));
+  });
   initRipples();
   initDiscordPill();
   applyMotionSetting();

@@ -286,26 +286,20 @@ iframe sets `allow`, `allowfullscreen` and `referrerpolicy="origin"`.
 
 ## Music page (`music.html`)
 
-A separate page from the movie app — navbar/footer **Music** link or
-`music.html`. It plays **30-second licensed song previews** through the
-**keyless iTunes Search API**, so there is no API key, no account and no
-subscription:
+Music and movies are separate pages, with a **Pages** menu to switch between
+Movies and Music. The music player offers two sources:
 
-```
-https://itunes.apple.com/search?media=music&entity=song&term=…&limit=40
-```
+- **Full tracks:** searches Internet Archive audio and only lists uploads with
+  declared Creative Commons/public-domain rights metadata. It checks the
+  license again before playback and streams an available audio file directly.
+  This is independent/open music, not a way to unlock full commercial songs.
+- **30s previews:** commercial-catalog discovery through the keyless iTunes
+  Search API (`https://itunes.apple.com/search?media=music&entity=song…`).
 
-- Curated mood/genre chips (Top Hits, Pop, Hip-Hop, Rock, Jazz, Lo-Fi,
-  Workout, Focus) + debounced free-text search.
-- Results render artwork, track, artist, album, genre and duration.
-- Native `<audio>` player: play/pause, next/prev, seek, volume, shuffle and
-  repeat (preferences persisted), plus a slide-in **Up next** queue drawer.
-- OS-level controls via the Media Session API where supported.
-- Standalone page (own `styles/music.css`, own `js/music.js`) that keeps the
-  StreamVault brand.
-
-Previews are licensed 30-second clips from Apple; full tracks require the
-user to own or license them.
+Full commercial songs require a licensed streaming provider or files you own
+or have permission to use. The player also includes mood search, artwork,
+queue, shuffle/repeat, seek, volume and Media Session controls. It lives in its
+own `music.html`, `styles/music.css` and `js/music.js` files.
 
 ## Attribution & legal
 

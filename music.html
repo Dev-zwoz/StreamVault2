@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>StreamVault Music — Free Song Previews, No API Key</title>
-  <meta name="description" content="Search millions of songs and play free 30-second previews with StreamVault Music. No API key, no account, no subscription.">
+  <title>StreamVault Music — Full Open-Licensed Tracks</title>
+  <meta name="description" content="Discover full-length independent music with public-domain or Creative Commons rights metadata, plus optional licensed 30-second previews.">
   <meta name="author" content="Dev-zwoz">
   <meta name="robots" content="index,follow">
 
@@ -36,10 +36,23 @@
       <span>Stream<b>Vault</b> <em>Music</em></span>
     </a>
 
+    <details class="page-switcher music-page-switcher">
+      <summary>Pages</summary>
+      <div class="page-switcher-menu">
+        <a href="index.html#movies">Movies</a>
+        <a href="music.html" aria-current="page">Music <span>Current</span></a>
+      </div>
+    </details>
+
     <div class="music-search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="music-search" type="search" placeholder="Search songs, artists, albums…" autocomplete="off" aria-label="Search music">
       <button id="music-clear" type="button" aria-label="Clear search" hidden>×</button>
+    </div>
+
+    <div class="music-sources" role="group" aria-label="Music source">
+      <button type="button" class="music-source" data-source="archive" aria-pressed="true">Full tracks</button>
+      <button type="button" class="music-source" data-source="itunes" aria-pressed="false">30s previews</button>
     </div>
 
     <nav class="music-chips" id="music-chips" aria-label="Moods and genres"></nav>
@@ -49,11 +62,11 @@
   <main class="music-main">
     <section class="music-hero">
       <div class="music-hero-copy">
-        <span class="music-kicker">Free music · no key required</span>
-        <h1>Search millions of songs.<br><span class="gold">Play them instantly.</span></h1>
-        <p>StreamVault Music plays licensed 30-second previews through the keyless
-          iTunes Search API — no API key, no account, no subscription. Build a queue,
-          shuffle, repeat and keep the vibe going.</p>
+        <span class="music-kicker">Full-length independent music · no key required</span>
+        <h1>Find the full track.<br><span class="gold">Keep the music going.</span></h1>
+        <p>Play full-length music shared on the Internet Archive when the upload includes
+          public-domain or Creative Commons rights metadata. Switch to licensed 30-second
+          previews for commercial-catalog discovery. No API keys or accounts needed.</p>
       </div>
       <div class="music-hero-stats" id="music-hero-stats"></div>
     </section>
