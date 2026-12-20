@@ -46,7 +46,7 @@ export const DICT = {
   /* --------------------------------------------------------------- English */
   en: {
     'nav.home': 'Home', 'nav.movies': 'Movies', 'nav.genres': 'Genres', 'nav.trending': 'Trending',
-    'nav.watchlist': 'Watchlist', 'nav.about': 'About', 'nav.console': 'Console',
+    'nav.watchlist': 'Watchlist', 'nav.music': 'Music', 'nav.about': 'About', 'nav.console': 'Console',
     'nav.cta': 'Start Watching — Free', 'nav.search': 'Search movies…',
     'hero.kicker': 'Free, forever', 'hero.title': 'Premium cinema, unlocked.',
     'hero.sub': 'Thousands of movies and series in HD. No subscription, no credit card — just press play.',
@@ -187,7 +187,7 @@ export const DICT = {
   /* ----------------------------------------------------- Bahasa Indonesia */
   id: {
     'nav.home': 'Beranda', 'nav.movies': 'Film', 'nav.genres': 'Genre', 'nav.trending': 'Trending',
-    'nav.watchlist': 'Daftar Tonton', 'nav.about': 'Tentang', 'nav.console': 'Konsol',
+    'nav.watchlist': 'Daftar Tonton', 'nav.music': 'Musik', 'nav.about': 'Tentang', 'nav.console': 'Konsol',
     'nav.cta': 'Mulai Nonton — Gratis', 'nav.search': 'Cari film…',
     'hero.kicker': 'Gratis, selamanya', 'hero.title': 'Sinema premium, terbuka.',
     'hero.sub': 'Ribuan film dan serial dalam HD. Tanpa langganan, tanpa kartu kredit — tinggal tekan play.',
@@ -328,7 +328,7 @@ export const DICT = {
   /* --------------------------------------------------------------- Español */
   es: {
     'nav.home': 'Inicio', 'nav.movies': 'Películas', 'nav.genres': 'Géneros', 'nav.trending': 'Tendencias',
-    'nav.watchlist': 'Mi lista', 'nav.about': 'Acerca de', 'nav.console': 'Consola',
+    'nav.watchlist': 'Mi lista', 'nav.music': 'Música', 'nav.about': 'Acerca de', 'nav.console': 'Consola',
     'nav.cta': 'Empieza a ver — Gratis', 'nav.search': 'Buscar películas…',
     'hero.kicker': 'Gratis, para siempre', 'hero.title': 'Cine premium, desbloqueado.',
     'hero.sub': 'Miles de películas y series en HD. Sin suscripción, sin tarjeta — solo dale al play.',
@@ -445,7 +445,7 @@ export const DICT = {
   /* -------------------------------------------------------- Português (BR) */
   'pt-BR': {
     'nav.home': 'Início', 'nav.movies': 'Filmes', 'nav.genres': 'Gêneros', 'nav.trending': 'Em alta',
-    'nav.watchlist': 'Minha lista', 'nav.about': 'Sobre', 'nav.console': 'Console',
+    'nav.watchlist': 'Minha lista', 'nav.music': 'Música', 'nav.about': 'Sobre', 'nav.console': 'Console',
     'nav.cta': 'Comece a assistir — Grátis', 'nav.search': 'Buscar filmes…',
     'hero.kicker': 'Grátis, para sempre', 'hero.title': 'Cinema premium, destravado.',
     'hero.sub': 'Milhares de filmes e séries em HD. Sem assinatura, sem cartão — é só dar o play.',
@@ -562,7 +562,7 @@ export const DICT = {
   /* -------------------------------------------------------------- Français */
   fr: {
     'nav.home': 'Accueil', 'nav.movies': 'Films', 'nav.genres': 'Genres', 'nav.trending': 'Tendances',
-    'nav.watchlist': 'Ma liste', 'nav.about': 'À propos', 'nav.console': 'Console',
+    'nav.watchlist': 'Ma liste', 'nav.music': 'Musique', 'nav.about': 'À propos', 'nav.console': 'Console',
     'nav.cta': 'Commencer — Gratuit', 'nav.search': 'Rechercher des films…',
     'hero.kicker': 'Gratuit, pour toujours', 'hero.title': 'Le cinéma premium, déverrouillé.',
     'hero.sub': 'Des milliers de films et séries en HD. Sans abonnement, sans carte — appuyez simplement sur lecture.',
@@ -679,7 +679,7 @@ export const DICT = {
   /* --------------------------------------------------------------- Deutsch */
   de: {
     'nav.home': 'Start', 'nav.movies': 'Filme', 'nav.genres': 'Genres', 'nav.trending': 'Trends',
-    'nav.watchlist': 'Merkliste', 'nav.about': 'Über uns', 'nav.console': 'Konsole',
+    'nav.watchlist': 'Merkliste', 'nav.music': 'Musik', 'nav.about': 'Über uns', 'nav.console': 'Konsole',
     'nav.cta': 'Jetzt ansehen — kostenlos', 'nav.search': 'Filme suchen…',
     'hero.kicker': 'Kostenlos, für immer', 'hero.title': 'Premium-Kino, entsperrt.',
     'hero.sub': 'Tausende Filme und Serien in HD. Kein Abo, keine Karte — einfach auf Play drücken.',
@@ -796,7 +796,7 @@ export const DICT = {
   /* --------------------------------------------------------------- Русский */
   ru: {
     'nav.home': 'Главная', 'nav.movies': 'Фильмы', 'nav.genres': 'Жанры', 'nav.trending': 'В тренде',
-    'nav.watchlist': 'Мой список', 'nav.about': 'О проекте', 'nav.console': 'Консоль',
+    'nav.watchlist': 'Мой список', 'nav.music': 'Музыка', 'nav.about': 'О проекте', 'nav.console': 'Консоль',
     'nav.cta': 'Смотреть — бесплатно', 'nav.search': 'Поиск фильмов…',
     'hero.kicker': 'Бесплатно — навсегда', 'hero.title': 'Премиальное кино. Открыто.',
     'hero.sub': 'Тысячи фильмов и сериалов в HD. Без подписки и карты — просто нажмите «смотреть».',
@@ -913,7 +913,7 @@ export const DICT = {
   /* --------------------------------------------------------------- Türkçe */
   tr: {
     'nav.home': 'Ana Sayfa', 'nav.movies': 'Filmler', 'nav.genres': 'Türler', 'nav.trending': 'Trendler',
-    'nav.watchlist': 'Listem', 'nav.about': 'Hakkında', 'nav.console': 'Konsol',
+    'nav.watchlist': 'Listem', 'nav.music': 'Müzik', 'nav.about': 'Hakkında', 'nav.console': 'Konsol',
     'nav.cta': 'İzlemeye Başla — Ücretsiz', 'nav.search': 'Film ara…',
     'hero.kicker': 'Ücretsiz, sonsuza dek', 'hero.title': 'Premium sinema, kilidi açıldı.',
     'hero.sub': 'HD kalitesinde binlerce film ve dizi. Abonelik yok, kart yok — sadece oynat’a bas.',
@@ -1030,7 +1030,7 @@ export const DICT = {
   /* --------------------------------------------------------------- हिन्दी */
   hi: {
     'nav.home': 'होम', 'nav.movies': 'फ़िल्में', 'nav.genres': 'शैलियाँ', 'nav.trending': 'ट्रेंडिंग',
-    'nav.watchlist': 'मेरी सूची', 'nav.about': 'परिचय', 'nav.console': 'कंसोल',
+    'nav.watchlist': 'मेरी सूची', 'nav.music': 'संगीत', 'nav.about': 'परिचय', 'nav.console': 'कंसोल',
     'nav.cta': 'देखना शुरू करें — मुफ़्त', 'nav.search': 'फ़िल्में खोजें…',
     'hero.kicker': 'मुफ़्त, हमेशा के लिए', 'hero.title': 'प्रीमियम सिनेमा, अनलॉक्ड।',
     'hero.sub': 'HD में हज़ारों फ़िल्में और सीरीज़। कोई सब्सक्रिप्शन नहीं, कोई कार्ड नहीं — बस प्ले दबाएँ।',
@@ -1147,7 +1147,7 @@ export const DICT = {
   /* --------------------------------------------------------------- 日本語 */
   ja: {
     'nav.home': 'ホーム', 'nav.movies': '映画', 'nav.genres': 'ジャンル', 'nav.trending': 'トレンド',
-    'nav.watchlist': 'ウォッチリスト', 'nav.about': '概要', 'nav.console': 'コンソール',
+    'nav.watchlist': 'ウォッチリスト', 'nav.music': '音楽', 'nav.about': '概要', 'nav.console': 'コンソール',
     'nav.cta': '無料で視聴開始', 'nav.search': '映画を検索…',
     'hero.kicker': 'ずっと無料', 'hero.title': 'プレミアムな映画館、解錠。',
     'hero.sub': 'HDの映画とシリーズが数千作品。サブスク不要、カード不要 — 再生ボタンを押すだけ。',
@@ -1264,7 +1264,7 @@ export const DICT = {
   /* --------------------------------------------------------------- 한국어 */
   ko: {
     'nav.home': '홈', 'nav.movies': '영화', 'nav.genres': '장르', 'nav.trending': '인기 급상승',
-    'nav.watchlist': '내 목록', 'nav.about': '소개', 'nav.console': '콘솔',
+    'nav.watchlist': '내 목록', 'nav.music': '음악', 'nav.about': '소개', 'nav.console': '콘솔',
     'nav.cta': '무료로 시청 시작', 'nav.search': '영화 검색…',
     'hero.kicker': '영원히 무료', 'hero.title': '프리미엄 시네마, 해제.',
     'hero.sub': 'HD 영화와 시리즈 수천 편. 구독도, 카드도 없이 — 재생만 누르면 끝.',
@@ -1381,7 +1381,7 @@ export const DICT = {
   /* ----------------------------------------------------------------- 中文 */
   zh: {
     'nav.home': '首页', 'nav.movies': '电影', 'nav.genres': '类型', 'nav.trending': '趋势',
-    'nav.watchlist': '我的片单', 'nav.about': '关于', 'nav.console': '控制台',
+    'nav.watchlist': '我的片单', 'nav.music': '音乐', 'nav.about': '关于', 'nav.console': '控制台',
     'nav.cta': '免费开看', 'nav.search': '搜索电影…',
     'hero.kicker': '永久免费', 'hero.title': '顶级影院，已解锁。',
     'hero.sub': '数千部高清电影与剧集。无需订阅，无需信用卡 — 直接按下播放。',
@@ -1498,7 +1498,7 @@ export const DICT = {
   /* -------------------------------------------------------------- العربية */
   ar: {
     'nav.home': 'الرئيسية', 'nav.movies': 'الأفلام', 'nav.genres': 'التصنيفات', 'nav.trending': 'الرائج',
-    'nav.watchlist': 'قائمتي', 'nav.about': 'حول', 'nav.console': 'لوحة التحكم',
+    'nav.watchlist': 'قائمتي', 'nav.music': 'الموسيقى', 'nav.about': 'حول', 'nav.console': 'لوحة التحكم',
     'nav.cta': 'ابدأ المشاهدة — مجانًا', 'nav.search': 'ابحث عن أفلام…',
     'hero.kicker': 'مجاني، إلى الأبد', 'hero.title': 'السينما المميزة، مفتوحة.',
     'hero.sub': 'آلاف الأفلام والمسلسلات بجودة HD. بلا اشتراك ولا بطاقة — اضغط تشغيل فقط.',
@@ -1615,7 +1615,7 @@ export const DICT = {
   /* ----------------------------------------------------------- Tiếng Việt */
   vi: {
     'nav.home': 'Trang chủ', 'nav.movies': 'Phim', 'nav.genres': 'Thể loại', 'nav.trending': 'Thịnh hành',
-    'nav.watchlist': 'Danh sách của tôi', 'nav.about': 'Giới thiệu', 'nav.console': 'Bảng điều khiển',
+    'nav.watchlist': 'Danh sách của tôi', 'nav.music': 'Âm nhạc', 'nav.about': 'Giới thiệu', 'nav.console': 'Bảng điều khiển',
     'nav.cta': 'Xem ngay — Miễn phí', 'nav.search': 'Tìm phim…',
     'hero.kicker': 'Miễn phí, mãi mãi', 'hero.title': 'Điện ảnh cao cấp, đã mở khóa.',
     'hero.sub': 'Hàng nghìn phim và series chuẩn HD. Không gói cước, không thẻ — chỉ cần nhấn phát.',
@@ -1732,7 +1732,7 @@ export const DICT = {
   /* ----------------------------------------------------------------- ไทย */
   th: {
     'nav.home': 'หน้าแรก', 'nav.movies': 'หนัง', 'nav.genres': 'ประเภท', 'nav.trending': 'กำลังฮิต',
-    'nav.watchlist': 'รายการของฉัน', 'nav.about': 'เกี่ยวกับ', 'nav.console': 'คอนโซล',
+    'nav.watchlist': 'รายการของฉัน', 'nav.music': 'เพลง', 'nav.about': 'เกี่ยวกับ', 'nav.console': 'คอนโซล',
     'nav.cta': 'เริ่มดู — ฟรี', 'nav.search': 'ค้นหาหนัง…',
     'hero.kicker': 'ฟรี ตลอดไป', 'hero.title': 'โรงหนังพรีเมียม ปลดล็อกแล้ว',
     'hero.sub': 'หนังและซีรีส์ HD หลายพันเรื่อง ไม่มีสมาชิก ไม่มีบัตร — แค่กดเล่น',
@@ -1849,7 +1849,7 @@ export const DICT = {
   /* -------------------------------------------------------------- Filipino */
   fil: {
     'nav.home': 'Home', 'nav.movies': 'Mga Pelikula', 'nav.genres': 'Mga Genre', 'nav.trending': 'Trending',
-    'nav.watchlist': 'Watchlist ko', 'nav.about': 'Tungkol', 'nav.console': 'Console',
+    'nav.watchlist': 'Watchlist ko', 'nav.music': 'Musika', 'nav.about': 'Tungkol', 'nav.console': 'Console',
     'nav.cta': 'Manood na — Libre', 'nav.search': 'Hanapin ang mga pelikula…',
     'hero.kicker': 'Libre, magpakailanman', 'hero.title': 'Premium na sinehan, naka-unlock.',
     'hero.sub': 'Libu-libong pelikula at serye sa HD. Walang subscription, walang card — pindutin lang ang play.',
@@ -1966,7 +1966,7 @@ export const DICT = {
   /* ------------------------------------------------------------ Nederlands */
   nl: {
     'nav.home': 'Home', 'nav.movies': 'Films', 'nav.genres': 'Genres', 'nav.trending': 'Trending',
-    'nav.watchlist': 'Mijn lijst', 'nav.about': 'Over', 'nav.console': 'Console',
+    'nav.watchlist': 'Mijn lijst', 'nav.music': 'Muziek', 'nav.about': 'Over', 'nav.console': 'Console',
     'nav.cta': 'Begin met kijken — Gratis', 'nav.search': 'Zoek films…',
     'hero.kicker': 'Gratis, voor altijd', 'hero.title': 'Premium cinema, ontgrendeld.',
     'hero.sub': 'Duizenden films en series in HD. Geen abonnement, geen kaart — druk gewoon op afspelen.',
@@ -2083,7 +2083,7 @@ export const DICT = {
   /* ---------------------------------------------------------------- Polski */
   pl: {
     'nav.home': 'Start', 'nav.movies': 'Filmy', 'nav.genres': 'Gatunki', 'nav.trending': 'Na czasie',
-    'nav.watchlist': 'Moja lista', 'nav.about': 'O nas', 'nav.console': 'Konsola',
+    'nav.watchlist': 'Moja lista', 'nav.music': 'Muzyka', 'nav.about': 'O nas', 'nav.console': 'Konsola',
     'nav.cta': 'Zacznij oglądać — za darmo', 'nav.search': 'Szukaj filmów…',
     'hero.kicker': 'Za darmo, na zawsze', 'hero.title': 'Premium kino, odblokowane.',
     'hero.sub': 'Tysiące filmów i seriali w HD. Bez subskrypcji, bez karty — po prostu wciśnij play.',
@@ -2200,7 +2200,7 @@ export const DICT = {
   /* ------------------------------------------------------------- Українська */
   uk: {
     'nav.home': 'Головна', 'nav.movies': 'Фільми', 'nav.genres': 'Жанри', 'nav.trending': 'У тренді',
-    'nav.watchlist': 'Мій список', 'nav.about': 'Про нас', 'nav.console': 'Консоль',
+    'nav.watchlist': 'Мій список', 'nav.music': 'Музика', 'nav.about': 'Про нас', 'nav.console': 'Консоль',
     'nav.cta': 'Почати дивитися — безкоштовно', 'nav.search': 'Пошук фільмів…',
     'hero.kicker': 'Безкоштовно — назавжди', 'hero.title': 'Преміальне кіно. Розблоковано.',
     'hero.sub': 'Тисячі фільмів і серіалів у HD. Без підписки й картки — просто натисніть «дивитися».',

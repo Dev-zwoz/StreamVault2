@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StreamVault Music — Free Song Previews, No API Key</title>
+  <meta name="description" content="Search millions of songs and play free 30-second previews with StreamVault Music. No API key, no account, no subscription.">
+  <meta name="author" content="Dev-zwoz">
+  <meta name="robots" content="index,follow">
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%230B0B0F'/%3E%3Ccircle cx='256' cy='256' r='206' fill='none' stroke='%23F5C518' stroke-width='30'/%3E%3Ccircle cx='256' cy='256' r='128' fill='none' stroke='%23D4AF37' stroke-width='22'/%3E%3Cpath d='M226 200l88 56-88 56z' fill='%23F5C518'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/music.css">
+</head>
+<body class="music-page">
+  <div class="music-aurora" aria-hidden="true"></div>
+
+  <!-- =============================================== top bar -->
+  <header class="music-bar">
+    <a class="music-back" href="index.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      StreamVault
+    </a>
+
+    <a class="music-brand" href="music.html" aria-label="StreamVault Music home">
+      <svg viewBox="0 0 512 512" aria-hidden="true">
+        <circle cx="256" cy="256" r="212" fill="none" stroke="#F5C518" stroke-width="26"/>
+        <circle cx="256" cy="256" r="150" fill="none" stroke="#D4AF37" stroke-width="16"/>
+        <path d="M230 206 L318 256 L230 306 Z" fill="#F5C518"/>
+      </svg>
+      <span>Stream<b>Vault</b> <em>Music</em></span>
+    </a>
+
+    <div class="music-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="music-search" type="search" placeholder="Search songs, artists, albums…" autocomplete="off" aria-label="Search music">
+      <button id="music-clear" type="button" aria-label="Clear search" hidden>×</button>
+    </div>
+
+    <nav class="music-chips" id="music-chips" aria-label="Moods and genres"></nav>
+  </header>
+
+  <!-- =============================================== main -->
+  <main class="music-main">
+    <section class="music-hero">
+      <div class="music-hero-copy">
+        <span class="music-kicker">Free music · no key required</span>
+        <h1>Search millions of songs.<br><span class="gold">Play them instantly.</span></h1>
+        <p>StreamVault Music plays licensed 30-second previews through the keyless
+          iTunes Search API — no API key, no account, no subscription. Build a queue,
+          shuffle, repeat and keep the vibe going.</p>
+      </div>
+      <div class="music-hero-stats" id="music-hero-stats"></div>
+    </section>
+
+    <section class="music-results">
+      <div class="music-section-head">
+        <div>
+          <h2 id="music-heading">Top Hits</h2>
+          <p class="muted" id="music-sub">Pick a track to start the queue.</p>
+        </div>
+        <span class="music-count" id="music-count"></span>
+      </div>
+
+      <div class="music-grid" id="music-grid" aria-live="polite"></div>
+
+      <div class="music-empty" id="music-empty" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <b id="music-empty-title">Nothing found</b>
+        <p class="muted" id="music-empty-text">Try a different song, artist or mood.</p>
+        <button class="btn btn-gold btn-sm" id="music-retry" type="button">Try again</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- =============================================== queue drawer -->
+  <aside class="music-queue" id="music-queue" aria-label="Play queue" aria-hidden="true">
+    <div class="mq-head">
+      <b>Up next</b>
+      <button id="mq-close" type="button" aria-label="Close queue">×</button>
+    </div>
+    <ul class="mq-list" id="mq-list"></ul>
+    <p class="mq-empty muted" id="mq-empty">Your queue is empty. Play a track and the rest of the list queues up here.</p>
+  </aside>
+  <div class="mq-scrim" id="mq-scrim" hidden></div>
+
+  <!-- =============================================== player -->
+  <footer class="music-player" id="music-player">
+    <audio id="music-audio" preload="none" aria-label="Music player"></audio>
+
+    <div class="mp-now">
+      <span class="mp-cover" id="mp-cover" aria-hidden="true"></span>
+      <span class="mp-meta">
+        <b id="mp-title">Nothing playing</b>
+        <small id="mp-artist">Pick a track above</small>
+      </span>
+    </div>
+
+    <div class="mp-center">
+      <div class="mp-controls">
+        <button id="mp-shuffle" type="button" aria-label="Shuffle" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+        </button>
+        <button class="mp-skip" id="mp-prev" type="button" aria-label="Previous">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 20 9 12l10-8z"/><path d="M5 19V5H3v14z"/></svg>
+        </button>
+        <button class="mp-play" id="mp-play" type="button" aria-label="Play">
+          <svg class="ic-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          <svg class="ic-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+        </button>
+        <button class="mp-skip" id="mp-next" type="button" aria-label="Next">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m5 4 10 8-10 8z"/><path d="M17 5h2v14h-2z"/></svg>
+        </button>
+        <button id="mp-repeat" type="button" aria-label="Repeat" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        </button>
+      </div>
+
+      <div class="mp-progress">
+        <span class="mp-time" id="mp-time">0:00</span>
+        <input id="mp-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek">
+        <span class="mp-time" id="mp-dur">0:00</span>
+      </div>
+    </div>
+
+    <div class="mp-side">
+      <button id="mp-queue-toggle" type="button" aria-label="Show queue" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h13M3 12h13M3 18h9"/><path d="M19 8l4 3-4 3z"/></svg>
+        <span id="mp-queue-count">0</span>
+      </button>
+      <label class="mp-volume">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>
+        <input id="mp-volume" type="range" min="0" max="1" step="0.01" value="0.9" aria-label="Volume">
+      </label>
+    </div>
+  </footer>
+
+  <script type="module" src="js/music.js"></script>
+</body>
+</html>

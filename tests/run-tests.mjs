@@ -17,6 +17,7 @@ const { JSDOM, VirtualConsole, DOMParser } = require('/tmp/node_modules/jsdom');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const INDEX_HTML = readFileSync(join(root, 'index.html'), 'utf8');
 const WATCH_HTML = readFileSync(join(root, 'watch.html'), 'utf8');
+const MUSIC_HTML = readFileSync(join(root, 'music.html'), 'utf8');
 
 // ---------------------------------------------------------------------------
 // tiny test runner
@@ -157,6 +158,20 @@ function stubFetch() {
       return json(ARCHIVE_META(id));
     }
     if (url.includes('disify.com')) return json({ format: true, disposable: false, dns: true });
+    // keyless iTunes Search API — the music page's only data source
+    if (url.includes('itunes.apple.com/search')) {
+      const results = Array.from({ length: 8 }, (_, i) => ({
+        trackId: 700000 + i,
+        trackName: `Fixture Song ${i}`,
+        artistName: `Fixture Artist ${i}`,
+        collectionName: `Fixture Album ${i}`,
+        artworkUrl100: `https://is1-ssl.mzstatic.com/fixture/${i}.100x100bb.jpg`,
+        previewUrl: `https://audio-ssl.itunes.apple.com/preview${i}.m4a`,
+        trackTimeMillis: 30000 + i * 1000,
+        primaryGenreName: 'Pop',
+      }));
+      return json({ resultCount: results.length, results });
+    }
     return { ok: false, status: 404, json: async () => ({}) };
   };
 }
@@ -796,6 +811,53 @@ check('README no longer advertises AdShield', !/AdShield/i.test(readme));
 const legal = readFileSync(join(root, 'legal.html'), 'utf8');
 check('legal.html ships Terms / Privacy / Content Policy / DMCA', ['id="terms"', 'id="privacy"', 'id="content-policy"', 'id="dmca"'].every((s) => legal.includes(s)));
 check('footer links to the legal pages', INDEX_HTML.includes('legal.html#terms') && INDEX_HTML.includes('legal.html#privacy') && INDEX_HTML.includes('legal.html#content-policy') && INDEX_HTML.includes('legal.html#dmca'));
+check('navbar + footer link to the separate Music page', INDEX_HTML.includes('href="music.html"') && (INDEX_HTML.match(/href="music\.html"/g) || []).length >= 2);
+
+// ---------------------------------------------------------------------------
+console.log('\n== MUSIC.HTML (standalone music page, keyless iTunes API) ==');
+consoleErrors = [];
+installDom(MUSIC_HTML, 'http://localhost:8000/music.html');
+const w4 = currentDom.window;
+const doc4 = w4.document;
+const music = await import(join(root, 'js/music.js?v=1'));
+void music;
+check('music page boots without console errors', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
+check('mood/genre chips render', await waitUntil(() => doc4.querySelectorAll('#music-chips .music-chip').length === 8, 8000));
+check('default search fills the grid', await waitUntil(() => doc4.querySelectorAll('#music-grid .music-card').length === 8, 8000));
+check('result count is shown', /8 previews/.test(doc4.getElementById('music-count').textContent || ''), doc4.getElementById('music-count').textContent);
+check('artwork upgrades to the larger iTunes size', /300x300bb/.test(doc4.querySelector('#music-grid .mc-art img')?.src || ''), doc4.querySelector('#music-grid .mc-art img')?.src);
+
+doc4.querySelector('#music-grid .music-card').click();
+await sleep(60);
+const musicAudio = doc4.getElementById('music-audio');
+check('clicking a card starts the preview', /preview0\.m4a/.test(musicAudio.src || ''), musicAudio.src);
+check('now-playing metadata updates', doc4.getElementById('mp-title').textContent === 'Fixture Song 0', doc4.getElementById('mp-title').textContent);
+check('queue count shows every result', doc4.getElementById('mp-queue-count').textContent === '8', `count=${doc4.getElementById('mp-queue-count').textContent}; queue=${doc4.querySelectorAll('#mq-list .mq-item').length}`);
+doc4.getElementById('mp-queue-toggle').click();
+check('queue drawer opens', doc4.getElementById('music-queue').classList.contains('open'));
+doc4.getElementById('mq-close').click();
+check('queue drawer closes', !doc4.getElementById('music-queue').classList.contains('open'));
+doc4.getElementById('mp-next').click();
+await sleep(60);
+check('next skips to the following preview', /preview1\.m4a/.test(musicAudio.src || ''), musicAudio.src);
+doc4.getElementById('mp-prev').click();
+await sleep(30);
+check('prev returns when near the start', /preview0\.m4a/.test(musicAudio.src || ''), musicAudio.src);
+doc4.getElementById('mp-shuffle').click();
+check('shuffle toggle flips state', doc4.getElementById('mp-shuffle').getAttribute('aria-pressed') === 'true');
+check('shuffle preference persists', JSON.parse(w4.localStorage.getItem('sv:music') || '{}').shuffle === true);
+doc4.getElementById('mp-repeat').click();
+check('repeat toggle flips state', doc4.getElementById('mp-repeat').getAttribute('aria-pressed') === 'true');
+check('repeat preference persists', JSON.parse(w4.localStorage.getItem('sv:music') || '{}').repeat === true);
+
+const musicSearch = doc4.getElementById('music-search');
+musicSearch.value = 'jazz';
+musicSearch.dispatchEvent(new w4.Event('input', { bubbles: true }));
+check('search re-queries the keyless API', await waitUntil(() =>
+  doc4.getElementById('music-heading').textContent.includes('jazz') &&
+  doc4.querySelectorAll('#music-grid .music-card').length === 8, 8000),
+doc4.getElementById('music-heading').textContent);
+check('music page ends without console errors', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
 
 // ---------------------------------------------------------------------------
 console.log('\n==========================================');

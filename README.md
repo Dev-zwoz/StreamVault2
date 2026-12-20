@@ -284,6 +284,29 @@ gold notice that appears automatically whenever the player detects it is
 running inside a nested frame. No `sandbox` attribute is used anywhere — each
 iframe sets `allow`, `allowfullscreen` and `referrerpolicy="origin"`.
 
+## Music page (`music.html`)
+
+A separate page from the movie app — navbar/footer **Music** link or
+`music.html`. It plays **30-second licensed song previews** through the
+**keyless iTunes Search API**, so there is no API key, no account and no
+subscription:
+
+```
+https://itunes.apple.com/search?media=music&entity=song&term=…&limit=40
+```
+
+- Curated mood/genre chips (Top Hits, Pop, Hip-Hop, Rock, Jazz, Lo-Fi,
+  Workout, Focus) + debounced free-text search.
+- Results render artwork, track, artist, album, genre and duration.
+- Native `<audio>` player: play/pause, next/prev, seek, volume, shuffle and
+  repeat (preferences persisted), plus a slide-in **Up next** queue drawer.
+- OS-level controls via the Media Session API where supported.
+- Standalone page (own `styles/music.css`, own `js/music.js`) that keeps the
+  StreamVault brand.
+
+Previews are licensed 30-second clips from Apple; full tracks require the
+user to own or license them.
+
 ## Attribution & legal
 
 - Movie data & images: [TMDB](https://www.themoviedb.org/). *This product uses
