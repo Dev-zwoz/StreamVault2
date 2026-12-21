@@ -175,6 +175,7 @@ function safeExternalUrl(value) {
 
 function openJamendoSetup() {
   els.jamendoInput.value = jamendoClientId();
+  els.jamendoError.textContent = '';
   els.jamendoError.hidden = true;
   els.jamendoModal.hidden = false;
   els.jamendoInput.focus();
