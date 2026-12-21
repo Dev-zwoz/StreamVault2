@@ -173,6 +173,13 @@ function stubFetch() {
       return json({ response: { numFound: docs.length, docs } });
     }
     if (url.includes('disify.com')) return json({ format: true, disposable: false, dns: true });
+    if (url.includes('lrclib.net/api/get')) {
+      return json({
+        trackName: 'Fixture Song 0', artistName: 'Fixture Artist 0', albumName: 'Fixture Album 0',
+        syncedLyrics: '[00:00.00]First synced line\n[00:02.50]Second synced line',
+        plainLyrics: 'First synced line\nSecond synced line',
+      });
+    }
     // keyless iTunes Search API — the music page's only data source
     if (url.includes('itunes.apple.com/search')) {
       const results = Array.from({ length: 8 }, (_, i) => ({
@@ -931,6 +938,24 @@ doc4.querySelector('#music-grid .mc-hit').click();
 await sleep(60);
 check('clicking a preview card starts the 30-second preview', /preview0\.m4a/.test(musicAudio.src || ''), musicAudio.src);
 check('preview now-playing metadata updates', doc4.getElementById('mp-title').textContent === 'Fixture Song 0', doc4.getElementById('mp-title').textContent);
+doc4.getElementById('mp-lyrics-toggle').click();
+check('lyrics drawer opens and fetches synced lines on demand', await waitUntil(() =>
+  doc4.querySelectorAll('#ml-body .ml-line').length === 2, 8000));
+check('lyrics panel identifies LRCLIB attribution', doc4.querySelector('.ml-credit a')?.href === 'https://lrclib.net/');
+doc4.getElementById('ml-close').click();
+check('lyrics drawer closes', !doc4.getElementById('music-lyrics').classList.contains('open'));
+doc4.querySelector('#music-grid .mc-favorite').click();
+check('favorite saves track to local My Library', JSON.parse(w4.localStorage.getItem('sv:music:library:v1') || '[]').length === 1);
+doc4.querySelector('[data-view="library"]').click();
+check('My Library shows locally saved favorites', doc4.querySelectorAll('#music-grid .music-card').length === 1);
+doc4.querySelector('[data-view="albums"]').click();
+check('Albums view groups current search results', doc4.querySelectorAll('#music-grid .music-collection-card').length === 8);
+doc4.querySelector('#music-grid .music-collection-card').click();
+check('album selection opens its track list', doc4.querySelectorAll('#music-grid .music-card').length === 1);
+doc4.getElementById('music-view-back').click();
+doc4.querySelector('[data-view="artists"]').click();
+check('Artists view groups current search results', doc4.querySelectorAll('#music-grid .music-collection-card').length === 8);
+doc4.querySelector('[data-view="discover"]').click();
 doc4.getElementById('mp-queue-toggle').click();
 check('queue drawer opens', doc4.getElementById('music-queue').classList.contains('open'));
 doc4.getElementById('mq-close').click();

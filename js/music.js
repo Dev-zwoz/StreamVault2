@@ -21,6 +21,7 @@ const GENRES = [
 const DEFAULT_GENRE = GENRES[0];
 const VOL_KEY = 'sv:music:volume';
 const PREF_KEY = 'sv:music';
+const LIBRARY_KEY = 'sv:music:library:v1';
 const JAMENDO_KEY = 'sv:music:jamendoClientId';
 
 const state = {
@@ -37,6 +38,14 @@ const state = {
   request: 0,
   playbackRequest: 0,
   ctrl: null,
+  view: 'discover',
+  library: [],
+  visibleTracks: [],
+  collection: null,
+  lyricsCache: new Map(),
+  lyricsRequest: 0,
+  lyricsOpen: false,
+  lyricsRequestedKey: null,
 };
 
 const audio = $('music-audio');
@@ -46,6 +55,8 @@ const els = {
   grid: $('music-grid'), empty: $('music-empty'), emptyTitle: $('music-empty-title'),
   emptyText: $('music-empty-text'), retry: $('music-retry'),
   player: $('music-player'), play: $('mp-play'), prev: $('mp-prev'), next: $('mp-next'),
+  viewTabs: $('music-view-tabs'), viewBack: $('music-view-back'), lyricsToggle: $('mp-lyrics-toggle'),
+  lyrics: $('music-lyrics'), lyricsClose: $('ml-close'), lyricsTrack: $('ml-track'), lyricsBody: $('ml-body'),
   shuffle: $('mp-shuffle'), repeat: $('mp-repeat'),
   title: $('mp-title'), artist: $('mp-artist'), cover: $('mp-cover'),
   time: $('mp-time'), dur: $('mp-dur'), seek: $('mp-seek'), volume: $('mp-volume'),
@@ -76,6 +87,33 @@ function loadPreferences() {
     state.shuffle = saved.shuffle === true;
     state.repeat = saved.repeat === true;
   } catch { /* use defaults */ }
+  try {
+    const savedLibrary = JSON.parse(localStorage.getItem(LIBRARY_KEY) || '[]');
+    state.library = Array.isArray(savedLibrary) ? savedLibrary.slice(0, 250) : [];
+  } catch { state.library = []; }
+}
+
+function trackKey(track) {
+  const source = track?.sourceKey || (track?.archiveId ? 'archive' : 'itunes');
+  const id = track?.trackId || track?.archiveId || `${track?.trackName || ''}|${track?.artistName || ''}`;
+  return `${source}:${id}`;
+}
+
+function isFavorite(track) {
+  const key = trackKey(track);
+  return state.library.some((saved) => trackKey(saved) === key);
+}
+
+function saveLibrary() {
+  try { localStorage.setItem(LIBRARY_KEY, JSON.stringify(state.library.slice(0, 250))); }
+  catch { /* browser storage may be disabled or full */ }
+}
+
+function toggleFavorite(track) {
+  if (isFavorite(track)) state.library = state.library.filter((saved) => trackKey(saved) !== trackKey(track));
+  else state.library = [track, ...state.library].slice(0, 250);
+  saveLibrary();
+  renderTracks();
 }
 
 function fmt(ms) {
@@ -293,8 +331,22 @@ function trackCard(track, i) {
     .filter(Boolean).join(' · ');
   meta.append(title, artist, sub);
   hit.append(cover, meta);
-  hit.addEventListener('click', () => playAt(i));
+  hit.addEventListener('click', () => {
+    state.queue = state.visibleTracks.slice();
+    state.index = -1;
+    renderQueue();
+    playAt(i);
+  });
   card.appendChild(hit);
+
+  const favorite = document.createElement('button');
+  favorite.type = 'button';
+  favorite.className = `mc-favorite${isFavorite(track) ? ' active' : ''}`;
+  favorite.setAttribute('aria-label', isFavorite(track) ? 'Remove from My Library' : 'Save to My Library');
+  favorite.setAttribute('aria-pressed', String(isFavorite(track)));
+  favorite.textContent = isFavorite(track) ? '♥' : '♡';
+  favorite.addEventListener('click', () => toggleFavorite(track));
+  card.appendChild(favorite);
 
   const linkUrl = safeExternalUrl(track.trackViewUrl);
   const licenseUrl = safeExternalUrl(track.licenseUrl);
@@ -326,13 +378,103 @@ function trackCard(track, i) {
   return card;
 }
 
+function renderCollectionCards(type, tracks) {
+  const keyFor = (track) => type === 'albums'
+    ? (track.collectionName || 'Singles and unknown albums')
+    : (track.artistName || 'Unknown artist');
+  const groups = new Map();
+  tracks.forEach((track) => {
+    const key = keyFor(track);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(track);
+  });
+  [...groups.entries()].forEach(([name, items]) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'music-collection-card';
+    const image = document.createElement('img');
+    image.src = art(items[0]?.artworkUrl100, 300);
+    image.alt = '';
+    image.loading = 'lazy';
+    const title = document.createElement('b');
+    title.textContent = name;
+    const subtitle = document.createElement('small');
+    subtitle.textContent = type === 'albums'
+      ? `${items[0]?.artistName || 'Various artists'} · ${items.length} track${items.length === 1 ? '' : 's'}`
+      : `${items.length} track${items.length === 1 ? '' : 's'} in these results`;
+    card.append(image, title, subtitle);
+    card.addEventListener('click', () => {
+      state.collection = { type, name, tracks: items };
+      state.view = 'collection';
+      syncViewTabs();
+      renderTracks();
+    });
+    els.grid.appendChild(card);
+  });
+}
+
+function syncViewTabs() {
+  els.viewTabs.querySelectorAll('[data-view]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.view === state.view ||
+      (state.view === 'collection' && button.dataset.view === state.collection?.type)));
+  });
+  els.viewBack.hidden = state.view !== 'collection';
+}
+
+function setView(view) {
+  state.view = view;
+  state.collection = null;
+  syncViewTabs();
+  const headings = {
+    discover: ['Discover', 'Browse the current source and explore by mood or search.'],
+    library: ['My Library', 'Favorites are saved on this device only.'],
+    albums: ['Albums', 'Album groups are built from the music currently loaded.'],
+    artists: ['Artists', 'Artist groups are built from the music currently loaded.'],
+  };
+  const [heading, subtitle] = headings[view] || headings.discover;
+  els.heading.textContent = heading;
+  els.sub.textContent = subtitle;
+  renderTracks();
+}
+
 function renderTracks() {
   els.grid.innerHTML = '';
-  state.tracks.forEach((track, i) => els.grid.appendChild(trackCard(track, i)));
-  const noun = state.source === 'itunes' ? 'preview' : 'full track';
-  els.count.textContent = state.tracks.length
-    ? `${state.tracks.length} ${noun}${state.tracks.length === 1 ? '' : 's'}`
+  els.empty.hidden = true;
+  let tracks = state.tracks;
+  if (state.view === 'library') tracks = state.library;
+  else if (state.view === 'collection') {
+    tracks = state.collection?.tracks || [];
+    els.heading.textContent = state.collection?.name || 'Collection';
+    els.sub.textContent = state.collection?.type === 'albums' ? 'Album tracks from the current results.' : 'Tracks by this artist in the current results.';
+  }
+  state.visibleTracks = tracks.slice();
+
+  if (state.view === 'albums' || state.view === 'artists') {
+    const sourceTracks = state.tracks.length ? state.tracks : state.library;
+    state.visibleTracks = sourceTracks.slice();
+    renderCollectionCards(state.view, sourceTracks);
+    const noun = state.view === 'albums' ? 'albums' : 'artists';
+    els.count.textContent = `${new Set(sourceTracks.map((t) => state.view === 'albums' ? t.collectionName : t.artistName).filter(Boolean)).size} ${noun} · current results`;
+    if (!sourceTracks.length) showViewEmpty(`No ${noun} to browse yet`, 'Discover some tracks first, or save tracks to My Library.');
+    return;
+  }
+
+  tracks.forEach((track, i) => els.grid.appendChild(trackCard(track, i)));
+  const noun = state.view === 'library' ? 'saved track' : state.source === 'itunes' ? 'preview' : 'full track';
+  els.count.textContent = tracks.length
+    ? `${tracks.length} ${noun}${tracks.length === 1 ? '' : 's'}`
     : '';
+  if (!tracks.length && state.view !== 'discover') {
+    showViewEmpty('Your library is ready for favorites', 'Save tracks with the heart button and they will stay in this browser.');
+  }
+}
+
+function showViewEmpty(title, message) {
+  els.grid.innerHTML = '';
+  els.count.textContent = '';
+  els.emptyTitle.textContent = title;
+  els.emptyText.textContent = message;
+  els.empty.hidden = false;
 }
 
 function renderQueue() {
@@ -366,6 +508,8 @@ function updatePlayer() {
   els.play.setAttribute('aria-label', state.play ? 'Pause' : 'Play');
   els.shuffle.setAttribute('aria-pressed', String(state.shuffle));
   els.repeat.setAttribute('aria-pressed', String(state.repeat));
+  els.lyricsToggle.disabled = !track;
+  if (track && state.lyricsOpen && state.lyricsRequestedKey !== trackKey(track)) loadLyrics(track);
   // keep the visible card / queue row in sync
   els.grid.querySelectorAll('.music-card').forEach((c, i) => c.classList.toggle('playing', i === state.index));
   els.queueList.querySelectorAll('.mq-item').forEach((q, i) => q.classList.toggle('active', i === state.index));
@@ -378,6 +522,112 @@ function updateProgress() {
   els.time.textContent = fmt(c * 1000);
   els.dur.textContent = fmt(d * 1000);
   if (d > 0 && document.activeElement !== els.seek) els.seek.value = String(Math.round((c / d) * 1000));
+}
+
+function parseLyrics(record) {
+  const synced = String(record?.syncedLyrics || '');
+  if (synced) {
+    return synced.split(/\r?\n/).flatMap((line) => {
+      const matches = [...line.matchAll(/\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g)];
+      const text = line.replace(/\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]/g, '').trim();
+      return matches.map((match) => ({
+        time: Number(match[1]) * 60 + Number(match[2]) + Number(`0.${match[3] || 0}`),
+        text,
+      }));
+    }).filter((line) => line.text);
+  }
+  return String(record?.plainLyrics || '').split(/\r?\n/).map((text) => ({ time: null, text: text.trim() })).filter((line) => line.text);
+}
+
+function updateLyricsHighlight() {
+  if (!state.lyricsOpen) return;
+  const current = Number(audio.currentTime) || 0;
+  els.lyricsBody.querySelectorAll('.ml-line[data-time]').forEach((line) => {
+    const time = Number(line.dataset.time);
+    const isActive = Number.isFinite(time) && time <= current;
+    line.classList.toggle('active', isActive);
+  });
+}
+
+async function loadLyrics(track) {
+  const key = trackKey(track);
+  state.lyricsRequestedKey = key;
+  els.lyricsTrack.textContent = `${track.trackName || 'Unknown title'} · ${track.artistName || 'Unknown artist'}`;
+  els.lyricsBody.innerHTML = '<p class="muted">Looking for synced lyrics…</p>';
+  if (state.lyricsCache.has(key)) {
+    renderLyrics(state.lyricsCache.get(key));
+    return;
+  }
+  const request = ++state.lyricsRequest;
+  try {
+    const params = new URLSearchParams({
+      track_name: track.trackName || '',
+      artist_name: track.artistName || '',
+    });
+    if (track.collectionName) params.set('album_name', track.collectionName);
+    const duration = Math.round((Number(track.trackTimeMillis) || Number(audio.duration) * 1000 || 0) / 1000);
+    if (duration > 0 && duration <= 3600) params.set('duration', String(duration));
+    const response = await fetch(`https://lrclib.net/api/get?${params}`, {
+      headers: { 'X-User-Agent': 'StreamVault Music/1.0 (https://github.com/Dev-zwoz/StreamVault2)' },
+    });
+    if (request !== state.lyricsRequest || !state.lyricsOpen) return;
+    if (response.status === 404) {
+      state.lyricsCache.set(key, null);
+      renderLyrics(null);
+      return;
+    }
+    if (!response.ok) throw new Error(`Lyrics service returned ${response.status}`);
+    const record = await response.json();
+    if (request !== state.lyricsRequest || !state.lyricsOpen) return;
+    const lines = parseLyrics(record);
+    state.lyricsCache.set(key, lines);
+    renderLyrics(lines);
+  } catch {
+    if (request !== state.lyricsRequest || !state.lyricsOpen) return;
+    els.lyricsBody.innerHTML = '<p class="muted">Lyrics are unavailable right now. Playback still works; try again later.</p>';
+  }
+}
+
+function renderLyrics(lines) {
+  if (!lines) {
+    els.lyricsBody.innerHTML = '<p class="muted">No matching lyrics found. Try another track; availability depends on LRCLIB.</p>';
+    return;
+  }
+  if (!lines.length) {
+    els.lyricsBody.innerHTML = '<p class="muted">This track has no published lyrics.</p>';
+    return;
+  }
+  const fragment = document.createDocumentFragment();
+  lines.forEach((line) => {
+    const row = document.createElement('p');
+    row.className = 'ml-line';
+    row.textContent = line.text;
+    if (line.time !== null) row.dataset.time = String(line.time);
+    fragment.appendChild(row);
+  });
+  els.lyricsBody.replaceChildren(fragment);
+  updateLyricsHighlight();
+}
+
+function openLyrics() {
+  closeQueue();
+  const track = state.queue[state.index];
+  state.lyricsOpen = true;
+  els.lyrics.classList.add('open');
+  els.lyrics.setAttribute('aria-hidden', 'false');
+  els.lyricsToggle.setAttribute('aria-expanded', 'true');
+  els.scrim.hidden = false;
+  if (track) loadLyrics(track);
+  else els.lyricsBody.innerHTML = '<p class="muted">Play a track first to search for its lyrics.</p>';
+}
+
+function closeLyrics() {
+  state.lyricsOpen = false;
+  state.lyricsRequest++;
+  els.lyrics.classList.remove('open');
+  els.lyrics.setAttribute('aria-hidden', 'true');
+  els.lyricsToggle.setAttribute('aria-expanded', 'false');
+  if (!els.queue.classList.contains('open')) els.scrim.hidden = true;
 }
 
 function updateMediaSession(track) {
@@ -401,6 +651,9 @@ function updateMediaSession(track) {
 // ---------------------------------------------------------------------------
 async function load(term, genreId = DEFAULT_GENRE.id, heading = null) {
   const id = ++state.request;
+  state.view = 'discover';
+  state.collection = null;
+  syncViewTabs();
   if (state.ctrl) state.ctrl.abort();
   const ctrl = new AbortController();
   state.ctrl = ctrl;
@@ -598,6 +851,7 @@ function prev() {
 // Queue drawer
 // ---------------------------------------------------------------------------
 function openQueue() {
+  closeLyrics();
   els.queue.classList.add('open');
   els.queue.setAttribute('aria-hidden', 'false');
   els.queueToggle.setAttribute('aria-expanded', 'true');
@@ -607,13 +861,19 @@ function closeQueue() {
   els.queue.classList.remove('open');
   els.queue.setAttribute('aria-hidden', 'true');
   els.queueToggle.setAttribute('aria-expanded', 'false');
-  els.scrim.hidden = true;
+  if (!state.lyricsOpen) els.scrim.hidden = true;
 }
 
 // ---------------------------------------------------------------------------
 // Events
 // ---------------------------------------------------------------------------
 function bind() {
+  els.viewTabs.querySelectorAll('[data-view]').forEach((button) => {
+    button.addEventListener('click', () => setView(button.dataset.view));
+  });
+  els.viewBack.addEventListener('click', () => setView(state.collection?.type || 'albums'));
+  els.lyricsToggle.addEventListener('click', () => (state.lyricsOpen ? closeLyrics() : openLyrics()));
+  els.lyricsClose.addEventListener('click', closeLyrics);
   document.querySelectorAll('.music-source').forEach((button) => {
     button.addEventListener('click', () => {
       const nextSource = button.dataset.source;
@@ -657,7 +917,7 @@ function bind() {
   els.repeat.addEventListener('click', () => { state.repeat = !state.repeat; savePreferences(); updatePlayer(); });
   els.queueToggle.addEventListener('click', () => (els.queue.classList.contains('open') ? closeQueue() : openQueue()));
   els.queueClose.addEventListener('click', closeQueue);
-  els.scrim.addEventListener('click', closeQueue);
+  els.scrim.addEventListener('click', () => { closeQueue(); closeLyrics(); });
 
   els.retry.addEventListener('click', () => load(
     GENRES.find((g) => g.id === state.genreId)?.term || els.search.value.trim() || DEFAULT_GENRE.term,
@@ -685,7 +945,7 @@ function bind() {
   });
 
   // audio element
-  audio.addEventListener('timeupdate', updateProgress);
+  audio.addEventListener('timeupdate', () => { updateProgress(); updateLyricsHighlight(); });
   audio.addEventListener('loadedmetadata', updateProgress);
   audio.addEventListener('play', () => { state.playing = true; updatePlayer(); });
   audio.addEventListener('pause', () => { state.playing = false; updatePlayer(); });
@@ -714,6 +974,7 @@ function bind() {
     else if (e.key === 'ArrowRight' && state.index >= 0) { e.preventDefault(); audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 5); }
     else if (e.key === 'ArrowLeft' && state.index >= 0) { e.preventDefault(); audio.currentTime = Math.max(0, audio.currentTime - 5); }
     else if (e.key === 'Escape' && !els.jamendoModal.hidden) closeJamendoSetup();
+    else if (e.key === 'Escape' && state.lyricsOpen) closeLyrics();
     else if (e.key === 'Escape' && els.queue.classList.contains('open')) closeQueue();
   });
 }

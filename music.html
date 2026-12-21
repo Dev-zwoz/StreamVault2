@@ -57,23 +57,28 @@
     </div>
 
     <nav class="music-chips" id="music-chips" aria-label="Moods and genres"></nav>
+    <nav class="music-view-tabs" id="music-view-tabs" aria-label="Music library views">
+      <button type="button" data-view="discover" aria-pressed="true">Discover</button>
+      <button type="button" data-view="library" aria-pressed="false">My Library</button>
+      <button type="button" data-view="albums" aria-pressed="false">Albums</button>
+      <button type="button" data-view="artists" aria-pressed="false">Artists</button>
+    </nav>
   </header>
 
   <!-- =============================================== main -->
   <main class="music-main">
     <section class="music-hero">
       <div class="music-hero-copy">
-        <span class="music-kicker">Independent music · creator-licensed streams</span>
-        <h1>Find the full track.<br><span class="gold">Keep the music going.</span></h1>
-        <p>Explore full-length Jamendo tracks with their license and artist credits,
-          plus public-domain and Creative Commons uploads from the Internet Archive.
-          Switch to licensed 30-second previews for commercial-catalog discovery.</p>
+        <span class="music-kicker">A listening space built around your music</span>
+        <h1>Find your sound.<br><span class="gold">Stay in the moment.</span></h1>
+        <p>Discover open-licensed full tracks, save favorites to your library, browse artists and albums, and keep the queue moving. Commercial catalog results are clearly marked as previews.</p>
       </div>
       <div class="music-hero-stats" id="music-hero-stats"></div>
     </section>
 
     <section class="music-results">
       <div class="music-section-head">
+        <button class="music-view-back" id="music-view-back" type="button" hidden>← Back</button>
         <div>
           <h2 id="music-heading">Open Music</h2>
           <p class="muted" id="music-sub">Pick a track to start the queue.</p>
@@ -100,6 +105,14 @@
     </div>
     <ul class="mq-list" id="mq-list"></ul>
     <p class="mq-empty muted" id="mq-empty">Your queue is empty. Play a track and the rest of the list queues up here.</p>
+  </aside>
+  <aside class="music-lyrics" id="music-lyrics" aria-label="Track lyrics" aria-hidden="true">
+    <div class="ml-head">
+      <div><span class="music-kicker">Now playing</span><b id="ml-track">Lyrics</b></div>
+      <button id="ml-close" type="button" aria-label="Close lyrics">×</button>
+    </div>
+    <div class="ml-body" id="ml-body" aria-live="polite"><p class="muted">Choose a track, then open Lyrics to look for synced words.</p></div>
+    <small class="ml-credit">Lyrics lookup by <a href="https://lrclib.net/" target="_blank" rel="noopener noreferrer">LRCLIB</a>. Availability varies; lyrics rights remain with their respective owners.</small>
   </aside>
   <div class="mq-scrim" id="mq-scrim" hidden></div>
 
@@ -143,6 +156,9 @@
     </div>
 
     <div class="mp-side">
+      <button id="mp-lyrics-toggle" type="button" aria-label="Show lyrics" aria-expanded="false" disabled>
+        <span>Lyrics</span>
+      </button>
       <button id="mp-queue-toggle" type="button" aria-label="Show queue" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h13M3 12h13M3 18h9"/><path d="M19 8l4 3-4 3z"/></svg>
         <span id="mp-queue-count">0</span>

@@ -309,7 +309,12 @@ Full commercial songs require a licensed streaming provider or files you own
 or have permission to use. Archive and iTunes need no key; Jamendo catalog
 requests need a public Client ID (not a secret). Never expose any private API
 secret in browser JavaScript. The player also includes mood search, artwork, queue,
-shuffle/repeat, seek, volume and Media Session controls. It lives in its own
+shuffle/repeat, seek, volume and Media Session controls. The Levyra-inspired web
+experience adds a device-local favorites library, album/artist grouping from the
+current result set, and on-demand synced/plain lyric lookup via LRCLIB. Lyrics
+availability and rights remain with their respective owners; lyrics lookup does
+not grant audio-streaming rights. The page is an original browser implementation,
+not a port of Levyra's Kotlin app or its provider adapters. It lives in its own
 `music.html`, `styles/music.css` and `js/music.js` files.
 
 ## Attribution & legal
