@@ -104,6 +104,33 @@
   box-shadow: 0 4px 14px rgba(245,197,24,.18);
 }
 
+.jamendo-modal { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 18px; }
+.jamendo-modal[hidden] { display: none; }
+.jamendo-scrim { position: absolute; inset: 0; background: rgba(4,4,8,.76); backdrop-filter: blur(8px); }
+.jamendo-card {
+  position: relative; z-index: 1; width: min(480px, 100%); padding: clamp(20px, 5vw, 32px);
+  border: 1px solid #30303d; border-radius: 22px; background: #15151c;
+  box-shadow: 0 28px 90px rgba(0,0,0,.68); animation: jamendoModalIn .28s var(--ease) both;
+}
+.jamendo-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 14px; }
+.jamendo-head .music-kicker { margin-bottom: 4px; font-size: .65rem; }
+.jamendo-head h2 { font-family: var(--font-head); font-size: 1.4rem; }
+.jamendo-close { width: 34px; height: 34px; flex: 0 0 auto; border: 1px solid #30303d; border-radius: 10px; color: var(--muted); font-size: 1.3rem; }
+.jamendo-close:hover { color: var(--text); border-color: var(--gold); }
+@keyframes jamendoModalIn { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+.jamendo-card > p { font-size: .84rem; }
+.jamendo-register { display: inline-flex; margin-top: 12px; color: var(--gold); font-size: .82rem; font-weight: 700; }
+.jamendo-card form { display: grid; gap: 9px; margin-top: 22px; }
+.jamendo-card label { font-size: .78rem; font-weight: 700; }
+.jamendo-card input {
+  width: 100%; padding: 12px 14px; border: 1px solid #30303d; border-radius: 12px;
+  background: #0f0f15; color: var(--text); outline: 0;
+}
+.jamendo-card input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(245,197,24,.12); }
+.jamendo-error { color: #ff7777; font-size: .78rem; }
+.jamendo-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 6px; }
+.jamendo-privacy { display: block; margin-top: 17px; color: var(--muted); font-size: .68rem; line-height: 1.5; }
+
 .music-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; max-width: 100%; }
 .music-chips::-webkit-scrollbar { display: none; }
 .music-chip {
@@ -150,8 +177,14 @@
   padding: 12px; cursor: pointer;
   transition: transform var(--dur-fast) var(--ease), border-color var(--dur-fast), background var(--dur-fast), box-shadow var(--dur-fast);
 }
-.music-card:hover, .music-card:focus-visible { transform: translateY(-4px); border-color: rgba(245,197,24,.45); box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+.music-card:hover, .music-card:focus-within { transform: translateY(-4px); border-color: rgba(245,197,24,.45); box-shadow: 0 18px 40px rgba(0,0,0,.45); }
 .music-card.playing { border-color: var(--gold); background: linear-gradient(180deg, rgba(245,197,24,.08), var(--surface)); }
+.mc-hit { display: flex; flex-direction: column; gap: 10px; width: 100%; text-align: start; color: var(--text); }
+.mc-hit:focus-visible { outline-offset: 4px; }
+.mc-links { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: auto; }
+.mc-source { color: var(--gold); font-size: .68rem; font-weight: 700; text-decoration: none; }
+.mc-license { color: var(--muted); }
+.mc-source:hover { text-decoration: underline; }
 .mc-art { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--surface-2); }
 .mc-art img { width: 100%; height: 100%; object-fit: cover; }
 .mc-play {
@@ -160,7 +193,7 @@
   transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
 }
 .mc-play svg { width: 44px; height: 44px; color: var(--gold); filter: drop-shadow(0 6px 16px rgba(0,0,0,.5)); }
-.music-card:hover .mc-play, .music-card:focus-visible .mc-play, .music-card.playing .mc-play { opacity: 1; transform: none; }
+.music-card:hover .mc-play, .music-card:focus-within .mc-play, .music-card.playing .mc-play { opacity: 1; transform: none; }
 .music-card.playing .mc-play .ic-pause { display: block; }
 .music-card.playing .mc-play .ic-play { display: none; }
 .mc-play .ic-pause { display: none; }

@@ -21,6 +21,7 @@ const GENRES = [
 const DEFAULT_GENRE = GENRES[0];
 const VOL_KEY = 'sv:music:volume';
 const PREF_KEY = 'sv:music';
+const JAMENDO_KEY = 'sv:music:jamendoClientId';
 
 const state = {
   tracks: [],        // current result list
@@ -51,6 +52,8 @@ const els = {
   queue: $('music-queue'), queueList: $('mq-list'), queueEmpty: $('mq-empty'),
   queueToggle: $('mp-queue-toggle'), queueCount: $('mp-queue-count'),
   queueClose: $('mq-close'), scrim: $('mq-scrim'), heroStats: $('music-hero-stats'),
+  jamendoModal: $('jamendo-modal'), jamendoForm: $('jamendo-form'),
+  jamendoInput: $('jamendo-client-id'), jamendoError: $('jamendo-error'),
 };
 
 // ---------------------------------------------------------------------------
@@ -84,6 +87,107 @@ function fmt(ms) {
 function itunesUrl(term, limit = 40) {
   const p = new URLSearchParams({ media: 'music', entity: 'song', limit: String(limit), term });
   return `https://itunes.apple.com/search?${p.toString()}`;
+}
+
+function jamendoClientId() {
+  try { return localStorage.getItem(JAMENDO_KEY)?.trim() || ''; }
+  catch { return ''; }
+}
+
+function jamendoJsonp(term, limit = 40) {
+  const clientId = jamendoClientId();
+  if (!clientId) return Promise.reject(new Error('Jamendo Client ID is not configured'));
+  const params = new URLSearchParams({
+    client_id: clientId,
+    format: 'json',
+    callback: `svJamendoCallback${Date.now()}${Math.floor(Math.random() * 1e6)}`,
+    limit: String(limit),
+    audioformat: 'mp32',
+    imagesize: '300',
+    type: 'albumtrack single',
+    include: 'licenses,musicinfo',
+    ccnc: 'false',
+    ccnd: 'false',
+  });
+  if (term) params.set('search', term);
+  else params.set('order', 'popularity_month');
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = `https://api.jamendo.com/v3.0/tracks/?${params.toString()}`;
+  const callback = params.get('callback');
+
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = window.setTimeout(() => finish(new Error('Jamendo request timed out')), 15000);
+    const cleanup = () => {
+      window.clearTimeout(timer);
+      try { delete window[callback]; } catch { window[callback] = undefined; }
+      script.remove();
+    };
+    const finish = (error, data) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (error) reject(error);
+      else resolve(data);
+    };
+    window[callback] = (data) => finish(null, data);
+    script.onerror = () => finish(new Error('Jamendo could not be reached'));
+    document.head.appendChild(script);
+  });
+}
+
+function isJamendoLicenseAllowed(url) {
+  // The site can show CC BY / BY-SA music with attribution. Exclude NC/ND and
+  // any provider-only license unless the site's owner has separate permission.
+  return /creativecommons\.org\/licenses\/by(?:-sa)?\//i.test(String(url || ''));
+}
+
+function normalizeJamendoTrack(item) {
+  if (!item?.id || !item.audio || !isJamendoLicenseAllowed(item.license_ccurl)) return null;
+  return {
+    trackId: item.id,
+    trackName: item.name || 'Untitled',
+    artistName: item.artist_name || 'Unknown artist',
+    collectionName: item.album_name || 'Single',
+    artworkUrl100: item.album_image || item.image || '',
+    previewUrl: item.audio,
+    trackViewUrl: item.shareurl || item.shorturl || '',
+    licenseUrl: item.license_ccurl,
+    trackTimeMillis: Number(item.duration || 0) * 1000,
+    primaryGenreName: 'Jamendo',
+    isFull: true,
+    sourceKey: 'jamendo',
+  };
+}
+
+function licenseLabel(url) {
+  const match = String(url || '').match(/creativecommons\.org\/licenses\/([^/]+)/i);
+  return match ? `CC ${match[1].toUpperCase()}` : '';
+}
+
+function safeExternalUrl(value) {
+  try {
+    const url = new URL(value);
+    return ['https:', 'http:'].includes(url.protocol) ? url.href : '';
+  } catch { return ''; }
+}
+
+function openJamendoSetup() {
+  els.jamendoInput.value = jamendoClientId();
+  els.jamendoError.hidden = true;
+  els.jamendoModal.hidden = false;
+  els.jamendoInput.focus();
+}
+
+function closeJamendoSetup() {
+  els.jamendoModal.hidden = true;
+}
+
+function setMusicSourceButtons(source) {
+  document.querySelectorAll('.music-source').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.source === source));
+  });
 }
 
 function archiveSearchUrl(term, limit = 30) {
@@ -154,11 +258,13 @@ function renderLoading() {
 }
 
 function trackCard(track, i) {
-  const card = document.createElement('button');
-  card.type = 'button';
+  const card = document.createElement('article');
   card.className = 'music-card' + (i === state.index ? ' playing' : '');
-  card.setAttribute('aria-label', `Play ${track.trackName} by ${track.artistName}`);
 
+  const hit = document.createElement('button');
+  hit.type = 'button';
+  hit.className = 'mc-hit';
+  hit.setAttribute('aria-label', `Play ${track.trackName} by ${track.artistName}`);
   const cover = document.createElement('span');
   cover.className = 'mc-art';
   const img = document.createElement('img');
@@ -181,21 +287,48 @@ function trackCard(track, i) {
   const title = document.createElement('b'); title.textContent = track.trackName || 'Untitled';
   const artist = document.createElement('small'); artist.textContent = track.artistName || 'Unknown artist';
   const sub = document.createElement('em');
-  sub.textContent = [
-    track.collectionName || '',
-    track.isFull ? 'Full track · CC / public domain' : '30-second preview',
-    track.trackTimeMillis ? fmt(track.trackTimeMillis) : '',
-  ].filter(Boolean).join(' · ');
+  const license = track.sourceKey === 'jamendo' ? licenseLabel(track.licenseUrl) : (track.isFull ? 'CC / public domain' : '30-second preview');
+  sub.textContent = [track.collectionName || '', track.isFull ? `Full track · ${license}` : license, track.trackTimeMillis ? fmt(track.trackTimeMillis) : '']
+    .filter(Boolean).join(' · ');
   meta.append(title, artist, sub);
-  card.append(cover, meta);
-  card.addEventListener('click', () => playAt(i));
+  hit.append(cover, meta);
+  hit.addEventListener('click', () => playAt(i));
+  card.appendChild(hit);
+
+  const linkUrl = safeExternalUrl(track.trackViewUrl);
+  const licenseUrl = safeExternalUrl(track.licenseUrl);
+  if (linkUrl || (track.sourceKey === 'jamendo' && licenseUrl)) {
+    const links = document.createElement('span');
+    links.className = 'mc-links';
+    if (linkUrl) {
+      const source = document.createElement('a');
+      source.className = 'mc-source';
+      source.href = linkUrl;
+      source.target = '_blank';
+      source.rel = 'noopener noreferrer';
+      source.textContent = track.sourceKey === 'jamendo' ? 'Jamendo · track page'
+        : track.sourceKey === 'archive' ? 'Internet Archive · item' : 'Open in Apple Music';
+      links.appendChild(source);
+    }
+    if (track.sourceKey === 'jamendo' && licenseUrl) {
+      const licenseLink = document.createElement('a');
+      licenseLink.className = 'mc-source mc-license';
+      licenseLink.href = licenseUrl;
+      licenseLink.target = '_blank';
+      licenseLink.rel = 'noopener noreferrer';
+      licenseLink.textContent = license;
+      licenseLink.setAttribute('aria-label', `License: ${license}`);
+      links.appendChild(licenseLink);
+    }
+    card.appendChild(links);
+  }
   return card;
 }
 
 function renderTracks() {
   els.grid.innerHTML = '';
   state.tracks.forEach((track, i) => els.grid.appendChild(trackCard(track, i)));
-  const noun = state.source === 'archive' ? 'full track' : 'preview';
+  const noun = state.source === 'itunes' ? 'preview' : 'full track';
   els.count.textContent = state.tracks.length
     ? `${state.tracks.length} ${noun}${state.tracks.length === 1 ? '' : 's'}`
     : '';
@@ -271,27 +404,39 @@ async function load(term, genreId = DEFAULT_GENRE.id, heading = null) {
   const ctrl = new AbortController();
   state.ctrl = ctrl;
 
+  if (state.source === 'jamendo' && !jamendoClientId()) { openJamendoSetup(); return; }
   state.loading = true;
   state.genreId = genreId;
   state.term = term;
   els.heading.textContent = heading || (GENRES.find((g) => g.id === genreId)?.label ?? 'Results');
-  els.sub.textContent = state.source === 'archive'
-    ? 'Full-length audio with declared Creative Commons or public-domain rights.'
-    : 'Licensed 30-second previews from the commercial music catalog.';
+  els.sub.textContent = state.source === 'jamendo'
+    ? 'Full-length Jamendo streams; cards show artist credit and the track’s CC license.'
+    : state.source === 'archive'
+      ? 'Full-length audio with declared Creative Commons or public-domain rights.'
+      : 'Licensed 30-second previews from the commercial music catalog.';
   els.empty.hidden = true;
   renderChips();
   renderLoading();
 
   try {
-    const url = state.source === 'archive' ? archiveSearchUrl(term) : itunesUrl(term);
-    const res = await fetch(url, { signal: ctrl.signal });
-    if (id !== state.request) return;
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const tracks = state.source === 'archive'
-      ? (data.response?.docs || []).map(normalizeArchiveDoc).filter(Boolean)
-      : (data.results || []).filter((t) => t.previewUrl && (t.trackName || t.artistName))
-        .map((t) => ({ ...t, isFull: false }));
+    let data;
+    if (state.source === 'jamendo') {
+      data = await jamendoJsonp(term);
+      if (id !== state.request) return;
+      if (data.headers?.status !== 'success') throw new Error('Jamendo rejected the Client ID or request');
+    } else {
+      const url = state.source === 'archive' ? archiveSearchUrl(term) : itunesUrl(term);
+      const res = await fetch(url, { signal: ctrl.signal });
+      if (id !== state.request) return;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      data = await res.json();
+    }
+    const tracks = state.source === 'jamendo'
+      ? (data.results || []).map(normalizeJamendoTrack).filter(Boolean)
+      : state.source === 'archive'
+        ? (data.response?.docs || []).map(normalizeArchiveDoc).filter(Boolean)
+        : (data.results || []).filter((t) => t.previewUrl && (t.trackName || t.artistName))
+          .map((t) => ({ ...t, isFull: false }));
     stopPlayback();
     state.tracks = tracks;
     state.queue = tracks;
@@ -301,16 +446,22 @@ async function load(term, genreId = DEFAULT_GENRE.id, heading = null) {
     updatePlayer();
     if (!tracks.length) {
       showEmpty(
-        state.source === 'archive' ? 'No licensed full tracks found' : 'No previews found',
-        state.source === 'archive'
-          ? 'Try a broader search. Only Archive uploads with public-domain or Creative Commons rights metadata are listed here.'
-          : 'That search has no playable song previews. Try another song, artist or mood.',
+        state.source === 'itunes' ? 'No previews found' : 'No eligible full tracks found',
+        state.source === 'jamendo'
+          ? 'Try another search. Jamendo results are filtered to CC BY / BY-SA tracks that allow reuse with attribution.'
+          : state.source === 'archive'
+            ? 'Try a broader search. Only Archive uploads with public-domain or Creative Commons rights metadata are listed here.'
+            : 'That search has no playable song previews. Try another song, artist or mood.',
       );
     }
   } catch (err) {
     if (id !== state.request) return;
     if (err?.name === 'AbortError') return;
-    showEmpty('Could not reach the music service', 'Check your connection and try again.');
+    if (state.source === 'jamendo') {
+      showEmpty('Jamendo could not load', 'Check the Client ID in Jamendo setup, then retry. Jamendo errors can also be caused by rate limits or a temporary outage.');
+    } else {
+      showEmpty('Could not reach the music service', 'Check your connection and try again.');
+    }
   } finally {
     if (id === state.request) state.loading = false;
   }
@@ -465,14 +616,38 @@ function bind() {
   document.querySelectorAll('.music-source').forEach((button) => {
     button.addEventListener('click', () => {
       const nextSource = button.dataset.source;
-      if (!['archive', 'itunes'].includes(nextSource) || state.source === nextSource) return;
+      if (!['archive', 'itunes', 'jamendo'].includes(nextSource) || state.source === nextSource) return;
+      if (nextSource === 'jamendo' && !jamendoClientId()) { openJamendoSetup(); return; }
       state.source = nextSource;
-      document.querySelectorAll('.music-source').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+      setMusicSourceButtons(nextSource);
       const label = GENRES.find((g) => g.id === state.genreId)?.label || 'Results';
       const heading = state.genreId === 'search' ? `Results for “${state.term}”` : label;
       load(state.term || DEFAULT_GENRE.term, state.genreId, heading);
     });
   });
+
+  els.jamendoForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const clientId = els.jamendoInput.value.trim();
+    if (!clientId || clientId.length > 200 || /\s/.test(clientId)) {
+      els.jamendoError.textContent = 'Enter the Client ID from your Jamendo developer app.';
+      els.jamendoError.hidden = false;
+      return;
+    }
+    try { localStorage.setItem(JAMENDO_KEY, clientId); }
+    catch {
+      els.jamendoError.textContent = 'This browser could not save the Client ID. Check storage settings.';
+      els.jamendoError.hidden = false;
+      return;
+    }
+    closeJamendoSetup();
+    state.source = 'jamendo';
+    setMusicSourceButtons('jamendo');
+    const label = GENRES.find((g) => g.id === state.genreId)?.label || 'Results';
+    const heading = state.genreId === 'search' ? `Results for “${state.term}”` : label;
+    load(state.term || DEFAULT_GENRE.term, state.genreId, heading);
+  });
+  document.querySelectorAll('[data-jamendo-close]').forEach((button) => button.addEventListener('click', closeJamendoSetup));
 
   els.play.addEventListener('click', togglePlay);
   els.prev.addEventListener('click', prev);
@@ -537,6 +712,7 @@ function bind() {
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
     else if (e.key === 'ArrowRight' && state.index >= 0) { e.preventDefault(); audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 5); }
     else if (e.key === 'ArrowLeft' && state.index >= 0) { e.preventDefault(); audio.currentTime = Math.max(0, audio.currentTime - 5); }
+    else if (e.key === 'Escape' && !els.jamendoModal.hidden) closeJamendoSetup();
     else if (e.key === 'Escape' && els.queue.classList.contains('open')) closeQueue();
   });
 }
@@ -546,9 +722,9 @@ function bind() {
 // ---------------------------------------------------------------------------
 function paintHeroStats() {
   const stats = [
-    { b: 'Full', s: 'open-license tracks' },
+    { b: 'Full', s: 'licensed Jamendo streams' },
+    { b: 'CC', s: 'artist credit included' },
     { b: '30s', s: 'commercial previews' },
-    { b: '0', s: 'API keys needed' },
   ];
   els.heroStats.innerHTML = stats.map((x) => `<div class="music-stat"><b>${x.b}</b><span>${x.s}</span></div>`).join('');
 }

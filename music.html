@@ -51,7 +51,8 @@
     </div>
 
     <div class="music-sources" role="group" aria-label="Music source">
-      <button type="button" class="music-source" data-source="archive" aria-pressed="true">Full tracks</button>
+      <button type="button" class="music-source" data-source="jamendo" aria-pressed="false">Jamendo full tracks</button>
+      <button type="button" class="music-source" data-source="archive" aria-pressed="true">Open Archive</button>
       <button type="button" class="music-source" data-source="itunes" aria-pressed="false">30s previews</button>
     </div>
 
@@ -62,11 +63,11 @@
   <main class="music-main">
     <section class="music-hero">
       <div class="music-hero-copy">
-        <span class="music-kicker">Full-length independent music · no key required</span>
+        <span class="music-kicker">Independent music · creator-licensed streams</span>
         <h1>Find the full track.<br><span class="gold">Keep the music going.</span></h1>
-        <p>Play full-length music shared on the Internet Archive when the upload includes
-          public-domain or Creative Commons rights metadata. Switch to licensed 30-second
-          previews for commercial-catalog discovery. No API keys or accounts needed.</p>
+        <p>Explore full-length Jamendo tracks with their license and artist credits,
+          plus public-domain and Creative Commons uploads from the Internet Archive.
+          Switch to licensed 30-second previews for commercial-catalog discovery.</p>
       </div>
       <div class="music-hero-stats" id="music-hero-stats"></div>
     </section>
@@ -74,7 +75,7 @@
     <section class="music-results">
       <div class="music-section-head">
         <div>
-          <h2 id="music-heading">Top Hits</h2>
+          <h2 id="music-heading">Open Music</h2>
           <p class="muted" id="music-sub">Pick a track to start the queue.</p>
         </div>
         <span class="music-count" id="music-count"></span>
@@ -152,6 +153,31 @@
       </label>
     </div>
   </footer>
+
+  <div class="jamendo-modal" id="jamendo-modal" hidden>
+    <div class="jamendo-scrim" data-jamendo-close></div>
+    <section class="jamendo-card" role="dialog" aria-modal="true" aria-labelledby="jamendo-title">
+      <div class="jamendo-head">
+        <div>
+          <span class="music-kicker">Jamendo setup</span>
+          <h2 id="jamendo-title">Connect Jamendo</h2>
+        </div>
+        <button class="jamendo-close" type="button" data-jamendo-close aria-label="Close">×</button>
+      </div>
+      <p class="muted">Create a free developer app, then paste its public Client ID below. Jamendo requires this ID for catalog requests; do not enter an account password or secret.</p>
+      <a class="jamendo-register" href="https://devportal.jamendo.com/" target="_blank" rel="noopener noreferrer">Get a Jamendo Client ID ↗</a>
+      <form id="jamendo-form">
+        <label for="jamendo-client-id">Client ID</label>
+        <input id="jamendo-client-id" name="clientId" type="text" maxlength="200" autocomplete="off" placeholder="Paste your Client ID" required>
+        <p class="jamendo-error" id="jamendo-error" role="alert" hidden></p>
+        <div class="jamendo-actions">
+          <button class="btn btn-ghost btn-sm" type="button" data-jamendo-close>Cancel</button>
+          <button class="btn btn-gold btn-sm" type="submit">Save &amp; browse</button>
+        </div>
+      </form>
+      <small class="jamendo-privacy">The Client ID is stored only in this browser. Jamendo tracks are shown with their license and artist/source credit.</small>
+    </section>
+  </div>
 
   <script type="module" src="js/music.js"></script>
 </body>

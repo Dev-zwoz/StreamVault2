@@ -864,6 +864,35 @@ consoleErrors = [];
 installDom(MUSIC_HTML, 'http://localhost:8000/music.html');
 const w4 = currentDom.window;
 const doc4 = w4.document;
+const realHeadAppend = doc4.head.appendChild.bind(doc4.head);
+doc4.head.appendChild = (node) => {
+  if (node.tagName === 'SCRIPT' && node.src.includes('api.jamendo.com/v3.0/tracks/')) {
+    realHeadAppend(node);
+    const request = new URL(node.src);
+    const callback = request.searchParams.get('callback');
+    setTimeout(() => {
+      const results = Array.from({ length: 8 }, (_, i) => ({
+        id: `jamendo-fixture-${i}`,
+        name: `Jamendo Fixture Song ${i}`,
+        artist_name: `Jamendo Artist ${i}`,
+        album_name: `Jamendo Album ${i}`,
+        album_image: `https://usercontent.jamendo.com/${i}.jpg`,
+        audio: `https://prod-1.storage.jamendo.com/fixture-${i}.mp3`,
+        shareurl: `https://www.jamendo.com/track/${i}`,
+        duration: 186,
+        license_ccurl: 'https://creativecommons.org/licenses/by/4.0/',
+      }));
+      results.push({
+        id: 'jamendo-nc-nd', name: 'Restricted fixture', artist_name: 'Artist',
+        audio: 'https://prod-1.storage.jamendo.com/restricted.mp3',
+        license_ccurl: 'https://creativecommons.org/licenses/by-nc-nd/4.0/',
+      });
+      w4[callback]?.({ headers: { status: 'success', code: 0 }, results });
+    }, 0);
+    return node;
+  }
+  return realHeadAppend(node);
+};
 const music = await import(join(root, 'js/music.js?v=1'));
 void music;
 check('music page boots without console errors', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
@@ -871,21 +900,34 @@ check('music page has a Movies / Music page menu', doc4.querySelector('.music-pa
 check('full-track source is the default', doc4.querySelector('.music-source[data-source="archive"]')?.getAttribute('aria-pressed') === 'true');
 check('mood/genre chips render', await waitUntil(() => doc4.querySelectorAll('#music-chips .music-chip').length === 8, 8000));
 check('default full-track search fills the grid', await waitUntil(() => doc4.querySelectorAll('#music-grid .music-card').length === 8, 8000));
-check('full-track result count is shown', /8 full tracks/.test(doc4.getElementById('music-count').textContent || ''), doc4.getElementById('music-count').textContent);
+check('Archive full-track result count is shown', /8 full tracks/.test(doc4.getElementById('music-count').textContent || ''), doc4.getElementById('music-count').textContent);
 check('Archive artwork is attached', /archive\.org\/services\/img/.test(doc4.querySelector('#music-grid .mc-art img')?.src || ''), doc4.querySelector('#music-grid .mc-art img')?.src);
 const musicAudio = doc4.getElementById('music-audio');
-doc4.querySelector('#music-grid .music-card').click();
-check('full-track metadata resolves to a complete audio file', await waitUntil(() => /archive\.org\/download\/music-fixture-0\/music-fixture-0\.mp3/.test(musicAudio.src || ''), 8000), musicAudio.src);
+doc4.querySelector('#music-grid .mc-hit').click();
+check('Archive full-track metadata resolves to a complete audio file', await waitUntil(() => /archive\.org\/download\/music-fixture-0\/music-fixture-0\.mp3/.test(musicAudio.src || ''), 8000), musicAudio.src);
 check('full-track now-playing metadata updates', doc4.getElementById('mp-title').textContent === 'Full Fixture Song 0', doc4.getElementById('mp-title').textContent);
 check('full track is shown as licensed CC audio', /CC \/ public domain/.test(doc4.querySelector('#music-grid .mc-meta em')?.textContent || ''));
 check('queue count shows every full track', doc4.getElementById('mp-queue-count').textContent === '8', `count=${doc4.getElementById('mp-queue-count').textContent}; queue=${doc4.querySelectorAll('#mq-list .mq-item').length}`);
+
+doc4.querySelector('.music-source[data-source="jamendo"]').click();
+check('Jamendo source opens Client ID setup when not configured', !doc4.getElementById('jamendo-modal').hidden);
+doc4.getElementById('jamendo-client-id').value = 'fixture-jamendo-client-id';
+doc4.getElementById('jamendo-form').dispatchEvent(new w4.Event('submit', { bubbles: true, cancelable: true }));
+check('Jamendo Client ID is saved locally', w4.localStorage.getItem('sv:music:jamendoClientId') === 'fixture-jamendo-client-id');
+check('Jamendo search returns full-track cards', await waitUntil(() => doc4.querySelectorAll('#music-grid .music-card').length === 8 && /8 full tracks/.test(doc4.getElementById('music-count').textContent), 8000));
+check('Jamendo results filter out CC-NC/ND and show allowed license', /CC BY/.test(doc4.querySelector('#music-grid .mc-meta em')?.textContent || '') && !doc4.querySelector('#music-grid')?.textContent.includes('Restricted fixture'));
+check('Jamendo card provides creator/platform attribution link', doc4.querySelector('#music-grid .mc-source')?.href === 'https://www.jamendo.com/track/0');
+check('Jamendo card links the per-track Creative Commons license', doc4.querySelector('#music-grid .mc-license')?.href === 'https://creativecommons.org/licenses/by/4.0/');
+doc4.querySelector('#music-grid .mc-hit').click();
+check('Jamendo full audio URL plays in the player', await waitUntil(() => /prod-1\.storage\.jamendo\.com\/fixture-0\.mp3/.test(musicAudio.src || ''), 8000), musicAudio.src);
+check('Jamendo title and artist update the player', doc4.getElementById('mp-title').textContent === 'Jamendo Fixture Song 0' && doc4.getElementById('mp-artist').textContent === 'Jamendo Artist 0');
 
 doc4.querySelector('.music-source[data-source="itunes"]').click();
 check('30-second preview source can be selected', await waitUntil(() => doc4.querySelectorAll('#music-grid .music-card').length === 8 && /8 previews/.test(doc4.getElementById('music-count').textContent), 8000));
 check('preview source button becomes active', doc4.querySelector('.music-source[data-source="itunes"]')?.getAttribute('aria-pressed') === 'true');
 check('preview artwork upgrades to the larger iTunes size', /300x300bb/.test(doc4.querySelector('#music-grid .mc-art img')?.src || ''), doc4.querySelector('#music-grid .mc-art img')?.src);
 
-doc4.querySelector('#music-grid .music-card').click();
+doc4.querySelector('#music-grid .mc-hit').click();
 await sleep(60);
 check('clicking a preview card starts the 30-second preview', /preview0\.m4a/.test(musicAudio.src || ''), musicAudio.src);
 check('preview now-playing metadata updates', doc4.getElementById('mp-title').textContent === 'Fixture Song 0', doc4.getElementById('mp-title').textContent);

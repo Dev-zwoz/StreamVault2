@@ -290,20 +290,25 @@ iframe sets `allow`, `allowfullscreen` and `referrerpolicy="origin"`.
 ## Music page (`music.html`)
 
 Music and movies are separate pages, with a **Pages** menu to switch between
-Movies and Music. The music player offers two sources:
+Movies and Music. The music player offers three sources:
 
-- **Full tracks:** searches Internet Archive audio and only lists uploads with
-  declared Creative Commons/public-domain rights metadata. It checks the
-  license again before playback and streams an available audio file directly.
-  This is independent/open music, not a way to unlock full commercial songs.
+- **Jamendo:** full-length streams from creator-published tracks. In the source
+  picker, choose **Jamendo full tracks**, open **Get a Jamendo Client ID**,
+  register an app in the Jamendo developer portal, paste the public Client ID,
+  then save. The ID is stored in this browser's `localStorage` and sent through
+  Jamendo's documented JSONP search endpoint. Results are restricted to CC BY
+  and CC BY-SA, show artist/source links and license labels, and exclude tracks
+  with NonCommercial/NoDerivatives licenses by default. Always follow each
+  track's specific license and Jamendo's current API terms.
+- **Open Archive:** Internet Archive audio with declared CC/public-domain
+  rights; the page rechecks rights before playback.
 - **30s previews:** commercial-catalog discovery through the keyless iTunes
   Search API (`https://itunes.apple.com/search?media=music&entity=song…`).
 
 Full commercial songs require a licensed streaming provider or files you own
-or have permission to use. The current Archive and iTunes integrations need no
-API key. If a future provider requires one, keep the secret in a server-side
-environment variable and proxy requests; never commit it or expose it in
-browser JavaScript. The player also includes mood search, artwork, queue,
+or have permission to use. Archive and iTunes need no key; Jamendo catalog
+requests need a public Client ID (not a secret). Never expose any private API
+secret in browser JavaScript. The player also includes mood search, artwork, queue,
 shuffle/repeat, seek, volume and Media Session controls. It lives in its own
 `music.html`, `styles/music.css` and `js/music.js` files.
 
