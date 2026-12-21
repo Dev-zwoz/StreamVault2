@@ -23,6 +23,9 @@ const VOL_KEY = 'sv:music:volume';
 const PREF_KEY = 'sv:music';
 const LIBRARY_KEY = 'sv:music:library:v1';
 const JAMENDO_KEY = 'sv:music:jamendoClientId';
+// Heart vector paths ported from LevyraIonicons.kt (MIT; see licenses/LEVYRA-NOTICE.md).
+const LEVYRA_HEART_FILLED = 'M256,448a32,32,0,0,1-18-5.57c-78.59-53.35-112.62-89.93-131.39-112.8-40-48.75-59.15-98.8-58.61-153C48.63,114.52,98.46,64,159.08,64c44.08,0,74.61,24.83,92.39,45.51a6,6,0,0,0,9.06,0C278.31,88.81,308.84,64,352.92,64,413.54,64,463.37,114.52,464,176.64c.54,54.21-18.63,104.26-58.61,153-18.77,22.87-52.8,59.45-131.39,112.8A32,32,0,0,1,256,448Z';
+const LEVYRA_HEART_OUTLINE = 'M352.92,80C288,80,256,144,256,144s-32-64-96.92-64C106.32,80,64.54,124.14,64,176.81c-1.1,109.33,86.73,187.08,183,252.42a16,16,0,0,0,18,0c96.26-65.34,184.09-143.09,183-252.42C447.46,124.14,405.68,80,352.92,80Z';
 
 const state = {
   tracks: [],        // current result list
@@ -342,9 +345,10 @@ function trackCard(track, i) {
   const favorite = document.createElement('button');
   favorite.type = 'button';
   favorite.className = `mc-favorite${isFavorite(track) ? ' active' : ''}`;
-  favorite.setAttribute('aria-label', isFavorite(track) ? 'Remove from My Library' : 'Save to My Library');
-  favorite.setAttribute('aria-pressed', String(isFavorite(track)));
-  favorite.textContent = isFavorite(track) ? '♥' : '♡';
+  const saved = isFavorite(track);
+  favorite.setAttribute('aria-label', saved ? 'Remove from My Library' : 'Save to My Library');
+  favorite.setAttribute('aria-pressed', String(saved));
+  favorite.innerHTML = `<svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="${saved ? LEVYRA_HEART_FILLED : LEVYRA_HEART_OUTLINE}"${saved ? '' : ' fill="none" stroke="currentColor" stroke-width="32"'}/></svg>`;
   favorite.addEventListener('click', () => toggleFavorite(track));
   card.appendChild(favorite);
 
@@ -392,6 +396,7 @@ function renderCollectionCards(type, tracks) {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'music-collection-card';
+    card.dataset.kind = type;
     const image = document.createElement('img');
     image.src = art(items[0]?.artworkUrl100, 300);
     image.alt = '';

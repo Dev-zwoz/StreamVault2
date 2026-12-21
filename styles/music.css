@@ -5,6 +5,14 @@
    ============================================================================ */
 
 .music-page {
+  --bg: #08090D;
+  --surface: #11131A;
+  --surface-2: #1B1D27;
+  --text: #FFFFFF;
+  --muted: rgba(255,255,255,.66);
+  --gold: #50DDE8;
+  --gold-deep: #886BFF;
+  --levyra-pink: #F268A8;
   min-height: 100vh; display: flex; flex-direction: column;
   background: var(--bg); color: var(--text); overflow-x: hidden;
   padding-bottom: 118px; /* room for the fixed player bar */
@@ -378,7 +386,29 @@
   font-size: 1.15rem; line-height: 1; opacity: .82; transition: transform var(--dur-fast), color var(--dur-fast), background var(--dur-fast), opacity var(--dur-fast);
 }
 .mc-favorite:hover, .mc-favorite:focus-visible { opacity: 1; transform: scale(1.08); }
-.mc-favorite.active { color: #ff6e8a; background: rgba(35,10,18,.88); }
+.mc-favorite.active { color: var(--levyra-pink); background: rgba(35,10,18,.88); }
+.mc-favorite svg { width: 19px; height: 19px; display: block; }
+.music-page .music-aurora {
+  opacity: .48;
+  background:
+    radial-gradient(42% 38% at 12% 8%, rgba(80,221,232,.13), transparent 66%),
+    radial-gradient(38% 40% at 88% 18%, rgba(136,107,255,.18), transparent 68%),
+    radial-gradient(45% 40% at 54% 100%, rgba(242,104,168,.09), transparent 70%);
+}
+.music-levyra-credit {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  margin: 6px 0 34px; padding: 12px 14px; border-top: 1px solid rgba(255,255,255,.07);
+  color: var(--muted); font-size: .72rem;
+}
+.music-levyra-credit a { display: inline-flex; align-items: center; gap: 9px; color: inherit; text-decoration: none; }
+.music-levyra-credit a:hover { color: var(--text); }
+.music-levyra-credit img { width: 25px; height: 25px; object-fit: contain; border-radius: 50%; background: #101116; }
+.music-levyra-credit b { color: var(--text); }
+.music-levyra-credit small { color: var(--muted); font-size: .67rem; }
+.music-collection-card[data-kind="artists"] img { width: min(78%, 220px); margin-inline: auto; border-radius: 50%; }
+@media (max-width: 560px) {
+  .music-levyra-credit { align-items: flex-start; flex-direction: column; }
+}
 .music-collection-card {
   display: flex; flex-direction: column; gap: 9px; min-width: 0; padding: 12px; text-align: start;
   color: var(--text); background: var(--surface); border: 1px solid #22222c; border-radius: var(--radius);

@@ -866,8 +866,12 @@ check('page menus offer Movies and Music on desktop + mobile', INDEX_HTML.includ
 check('footer links to the separate Music page', (INDEX_HTML.match(/href="music\.html"/g) || []).length >= 2);
 
 // ---------------------------------------------------------------------------
-console.log('\n== MUSIC.HTML (standalone music page: full tracks + previews) ==');
+console.log('\n== MUSIC.HTML (Levyra-inspired web music player) ==');
 consoleErrors = [];
+const levyraNotice = readFileSync(join(root, 'licenses/LEVYRA-NOTICE.md'), 'utf8');
+check('music page credits Levyra and links its project logo', MUSIC_HTML.includes('assets/levyra/levyra_logo.png') && MUSIC_HTML.includes('LUC4N3X/Levyra-deepsound'));
+check('Levyra GPL and Ionicons MIT license texts are included', existsSync(join(root, 'licenses/LEVYRA-GPL-3.0-only.txt')) && existsSync(join(root, 'licenses/IONICONS-MIT.txt')) && levyraNotice.includes('GPL-3.0-only') && levyraNotice.includes('MIT'));
+check('favorite heart vectors are attributed to LevyraIonicons', readFileSync(join(root, 'js/music.js'), 'utf8').includes('ported from LevyraIonicons.kt'));
 installDom(MUSIC_HTML, 'http://localhost:8000/music.html');
 const w4 = currentDom.window;
 const doc4 = w4.document;

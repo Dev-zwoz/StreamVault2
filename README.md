@@ -313,8 +313,11 @@ shuffle/repeat, seek, volume and Media Session controls. The Levyra-inspired web
 experience adds a device-local favorites library, album/artist grouping from the
 current result set, and on-demand synced/plain lyric lookup via LRCLIB. Lyrics
 availability and rights remain with their respective owners; lyrics lookup does
-not grant audio-streaming rights. The page is an original browser implementation,
-not a port of Levyra's Kotlin app or its provider adapters. It lives in its own
+not grant audio-streaming rights. The page is a web adaptation: it reuses
+Levyra's GPL-3.0-only logo asset and ports heart icon paths from its
+MIT-licensed Ionicons subset, while adapting selected design tokens. Notices
+and license texts are in `licenses/LEVYRA-NOTICE.md` and `licenses/`. It does
+not port Levyra's Kotlin playback/provider adapters. It lives in its own
 `music.html`, `styles/music.css` and `js/music.js` files.
 
 ## Attribution & legal
