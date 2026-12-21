@@ -909,6 +909,7 @@ void music;
 check('music page boots without console errors', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));
 check('music page has a Movies / Music page menu', doc4.querySelector('.music-page-switcher a[href="index.html#movies"]') && doc4.querySelector('.music-page-switcher a[aria-current="page"]'));
 check('full-track source is the default', doc4.querySelector('.music-source[data-source="archive"]')?.getAttribute('aria-pressed') === 'true');
+check('new browser sessions start at an audible volume', Math.abs(doc4.getElementById('music-audio').volume - 0.9) < 0.001 && doc4.getElementById('mp-volume').value === '0.9');
 check('mood/genre chips render', await waitUntil(() => doc4.querySelectorAll('#music-chips .music-chip').length === 8, 8000));
 check('default full-track search fills the grid', await waitUntil(() => doc4.querySelectorAll('#music-grid .music-card').length === 8, 8000));
 check('Archive full-track result count is shown', /8 full tracks/.test(doc4.getElementById('music-count').textContent || ''), doc4.getElementById('music-count').textContent);

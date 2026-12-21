@@ -808,10 +808,27 @@ async function playAt(i) {
   }
   if (!src) return;
   audio.src = src;
-  audio.play?.()?.catch?.(() => { /* autoplay blocked until the next gesture */ });
-  state.playing = true;
-  updatePlayer();
+  startAudioPlayback();
   updateProgress();
+}
+
+async function startAudioPlayback() {
+  try {
+    // Invoke play immediately in the click handler when possible; browser user
+    // activation can expire while Archive metadata is being checked.
+    const pending = audio.play?.();
+    if (pending && typeof pending.then === 'function') await pending;
+    state.playing = true;
+    updatePlayer();
+    return true;
+  } catch (error) {
+    state.playing = false;
+    els.sub.textContent = error?.name === 'NotAllowedError'
+      ? 'The browser blocked auto-play after checking this full track. Press Play to start it.'
+      : 'This audio stream could not start. Try another track or source.';
+    updatePlayer();
+    return false;
+  }
 }
 
 function togglePlay() {
@@ -821,13 +838,12 @@ function togglePlay() {
     if (track.archiveId && !track.fullUrl) { playAt(state.index); return; }
     const src = track.fullUrl || track.previewUrl;
     if (!audio.src && src) audio.src = src;
-    audio.play?.()?.catch?.(() => {});
-    state.playing = true;
+    startAudioPlayback();
   } else {
     audio.pause();
     state.playing = false;
+    updatePlayer();
   }
-  updatePlayer();
 }
 
 function next(auto = false) {
@@ -962,8 +978,14 @@ function bind() {
     const d = Number(audio.duration) || 0;
     if (d > 0) audio.currentTime = (Number(els.seek.value) / 1000) * d;
   });
-  const savedVol = Number(localStorage.getItem(VOL_KEY));
-  const vol = Number.isFinite(savedVol) ? Math.min(1, Math.max(0, savedVol)) : 0.9;
+  let vol = 0.9;
+  try {
+    const rawVolume = localStorage.getItem(VOL_KEY);
+    if (rawVolume !== null && rawVolume !== '') {
+      const savedVol = Number(rawVolume);
+      if (Number.isFinite(savedVol)) vol = Math.min(1, Math.max(0, savedVol));
+    }
+  } catch { /* use the audible default in private mode */ }
   audio.volume = vol;
   els.volume.value = String(vol);
   els.volume.addEventListener('input', () => {
